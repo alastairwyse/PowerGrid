@@ -377,7 +377,7 @@ namespace PowerGrid.Persistence.SqlServer
             using (var gridsDeleteCommand = new SqlCommand())
             using (var gridItemsDeleteCommand = new SqlCommand())
             {
-                Guid beginId = metricLogger.Begin(new GridsByOuterKeyPropertiesHardDeleteTime());
+                Guid beginId = metricLogger.Begin(GridsByOuterKeyPropertiesHardDeleteTimeMetric);
                 try
                 {
                     PrepareConnection(connection);
@@ -398,11 +398,11 @@ namespace PowerGrid.Persistence.SqlServer
                 }
                 catch (Exception e)
                 {
-                    metricLogger.CancelBegin(beginId, new GridsByOuterKeyPropertiesHardDeleteTime());
+                    metricLogger.CancelBegin(beginId, GridsByOuterKeyPropertiesHardDeleteTimeMetric);
                     throw new Exception($"Failed to delete {GridItemEntityName} grids for {gridOuterKeyProperties.ToString()} in SQL Server.", e);
                 }
-                metricLogger.End(beginId, new GridsByOuterKeyPropertiesHardDeleteTime());
-                metricLogger.Increment(new GridsByOuterKeyPropertiesHardDeleted());
+                metricLogger.End(beginId, GridsByOuterKeyPropertiesHardDeleteTimeMetric);
+                metricLogger.Increment(GridsByOuterKeyPropertiesHardDeletedMetric);
             }
         }
 
@@ -413,7 +413,7 @@ namespace PowerGrid.Persistence.SqlServer
             using (var gridsDeleteCommand = new SqlCommand())
             using (var gridItemsDeleteCommand = new SqlCommand())
             {
-                Guid beginId = metricLogger.Begin(new GridsByCommonKeyPropertiesHardDeleteTime());
+                Guid beginId = metricLogger.Begin(GridsByCommonKeyPropertiesHardDeleteTimeMetric);
                 try
                 {
                     PrepareConnection(connection);
@@ -435,11 +435,11 @@ namespace PowerGrid.Persistence.SqlServer
                 }
                 catch (Exception e)
                 {
-                    metricLogger.CancelBegin(beginId, new GridsByCommonKeyPropertiesHardDeleteTime());
+                    metricLogger.CancelBegin(beginId, GridsByCommonKeyPropertiesHardDeleteTimeMetric);
                     throw new Exception($"Failed to delete {GridItemEntityName} grids for {gridCommonKeyProperties.ToString()} in SQL Server.", e);
                 }
-                metricLogger.End(beginId, new GridsByCommonKeyPropertiesHardDeleteTime());
-                metricLogger.Increment(new GridsByCommonKeyPropertiesHardDeleted());
+                metricLogger.End(beginId, GridsByCommonKeyPropertiesHardDeleteTimeMetric);
+                metricLogger.Increment(GridsByCommonKeyPropertiesHardDeletedMetric);
             }
         }
 
@@ -605,6 +605,14 @@ namespace PowerGrid.Persistence.SqlServer
         protected virtual IntervalMetric LatestGridSoftDeleteTimeMetric { get => new LatestGridSoftDeleteTime(); }
 
         protected virtual CountMetric LatestGridSoftDeletedMetric { get => new LatestGridSoftDeleted(); }
+
+        protected virtual IntervalMetric GridsByOuterKeyPropertiesHardDeleteTimeMetric { get => new GridsByOuterKeyPropertiesHardDeleteTime(); }
+
+        protected virtual CountMetric GridsByOuterKeyPropertiesHardDeletedMetric { get => new GridsByOuterKeyPropertiesHardDeleted(); }
+
+        protected virtual IntervalMetric GridsByCommonKeyPropertiesHardDeleteTimeMetric { get => new GridsByCommonKeyPropertiesHardDeleteTime(); }
+
+        protected virtual CountMetric GridsByCommonKeyPropertiesHardDeletedMetric { get => new GridsByCommonKeyPropertiesHardDeleted(); }
 
         #pragma warning restore 1591
 
