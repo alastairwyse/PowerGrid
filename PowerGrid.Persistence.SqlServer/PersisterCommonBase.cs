@@ -614,6 +614,18 @@ namespace PowerGrid.Persistence.SqlServer
 
         protected virtual CountMetric GridsByCommonKeyPropertiesHardDeletedMetric { get => new GridsByCommonKeyPropertiesHardDeleted(); }
 
+        protected virtual IntervalMetric GridMaximumVersionAndTransactionTimestampRetrieveTimeMetric { get => new GridMaximumVersionAndTransactionTimestampRetrieveTime(); }
+
+        protected virtual CountMetric GridMaximumVersionAndTransactionTimestampRetrievedMetric { get => new GridMaximumVersionAndTransactionTimestampRetrieved(); }
+
+        protected virtual IntervalMetric GridTransactionTimestampRetrieveTimeMetric { get => new GridTransactionTimestampRetrieveTime(); }
+
+        protected virtual IntervalMetric GridMaximumVersionRetrieveTimeMetric { get => new GridMaximumVersionRetrieveTime(); }
+
+        protected virtual IntervalMetric GridCreateTimeMetric { get => new GridCreateTime(); }
+
+        protected virtual CountMetric GridCreatedMetric { get => new GridCreated(); }
+
         #pragma warning restore 1591
 
         #endregion
@@ -631,7 +643,7 @@ namespace PowerGrid.Persistence.SqlServer
 
             using (var command = new SqlCommand())
             {
-                Guid beginId = metricLogger.Begin(new GridMaximumVersionAndTransactionTimestampRetrieveTime());
+                Guid beginId = metricLogger.Begin(GridMaximumVersionAndTransactionTimestampRetrieveTimeMetric);
                 try
                 {
                     sqlCommandShim.SetCommandText(command, GridMaxVersionAndTransactionTimestampQuery);
@@ -655,14 +667,14 @@ namespace PowerGrid.Persistence.SqlServer
                             alreadyReadResult = true;
                         }
                     }
-                    metricLogger.End(beginId, new GridMaximumVersionAndTransactionTimestampRetrieveTime());
-                    metricLogger.Increment(new GridMaximumVersionAndTransactionTimestampRetrieved());
+                    metricLogger.End(beginId, GridMaximumVersionAndTransactionTimestampRetrieveTimeMetric);
+                    metricLogger.Increment(GridMaximumVersionAndTransactionTimestampRetrievedMetric);
 
                     return (latestGridVersionNumber, latestGridTransactionTimestamp);
                 }
                 catch (Exception e)
                 {
-                    metricLogger.CancelBegin(beginId, new GridMaximumVersionAndTransactionTimestampRetrieveTime());
+                    metricLogger.CancelBegin(beginId, GridMaximumVersionAndTransactionTimestampRetrieveTimeMetric);
                     throw new Exception($"Failed to read latest {GridItemEntityName} grid version for {gridOuterKeyProperties.ToString()} from SQL Server.", e);
                 }
             }
@@ -682,7 +694,7 @@ namespace PowerGrid.Persistence.SqlServer
             {
                 DateTime transactionTimestamp = DateTime.MinValue;
                 Boolean alreadyReadResult = false;
-                Guid beginId = metricLogger.Begin(new GridTransactionTimestampRetrieveTime());
+                Guid beginId = metricLogger.Begin(GridTransactionTimestampRetrieveTimeMetric);
                 try
                 {
                     sqlCommandShim.SetCommandText(command, GridTransactionTimestampQuery);
@@ -704,15 +716,15 @@ namespace PowerGrid.Persistence.SqlServer
                 }
                 catch (Exception e)
                 {
-                    metricLogger.CancelBegin(beginId, new GridTransactionTimestampRetrieveTime());
+                    metricLogger.CancelBegin(beginId, GridTransactionTimestampRetrieveTimeMetric);
                     throw new Exception($"Failed to read {GridItemEntityName} grid for {gridOuterKeyProperties.ToString()}, and version {version} from SQL Server.", e);
                 }
                 if (alreadyReadResult == false)
                 {
-                    metricLogger.CancelBegin(beginId, new GridTransactionTimestampRetrieveTime());
+                    metricLogger.CancelBegin(beginId, GridTransactionTimestampRetrieveTimeMetric);
                     throw new ArgumentException($"{CapitalizeFirstLetterOfString(GridItemEntityName)} grid for {gridOuterKeyProperties.ToString()}, and version {version} did not exist.");
                 }
-                metricLogger.End(beginId, new GridTransactionTimestampRetrieveTime());
+                metricLogger.End(beginId, GridTransactionTimestampRetrieveTimeMetric);
 
                 return transactionTimestamp;
             }
@@ -769,7 +781,7 @@ namespace PowerGrid.Persistence.SqlServer
             Int32 gridVersionNumber = 1;
             using (var command = new SqlCommand())
             {
-                Guid maxVersionBeginId = metricLogger.Begin(new GridMaximumVersionRetrieveTime());
+                Guid maxVersionBeginId = metricLogger.Begin(GridMaximumVersionRetrieveTimeMetric);
                 try
                 {
                     sqlCommandShim.SetCommandText(command, GridMaxVersionQuery + ";");
@@ -788,13 +800,13 @@ namespace PowerGrid.Persistence.SqlServer
                 }
                 catch (Exception e)
                 {
-                    metricLogger.CancelBegin(maxVersionBeginId, new GridMaximumVersionRetrieveTime());
+                    metricLogger.CancelBegin(maxVersionBeginId, GridMaximumVersionRetrieveTimeMetric);
                     throw new Exception($"Failed to retrieve latest grid version number while inserting {GridItemEntityName} grid for {gridOuterKeyProperties.ToString()} into SQL Server.", e);
                 }
-                metricLogger.End(maxVersionBeginId, new GridMaximumVersionRetrieveTime());
+                metricLogger.End(maxVersionBeginId, GridMaximumVersionRetrieveTimeMetric);
             }
 
-            Guid gridCreateBeginId = metricLogger.Begin(new GridCreateTime());
+            Guid gridCreateBeginId = metricLogger.Begin(GridCreateTimeMetric);
             try
             {
                 using (var command = new SqlCommand())
@@ -809,11 +821,11 @@ namespace PowerGrid.Persistence.SqlServer
             }
             catch (Exception e)
             {
-                metricLogger.CancelBegin(gridCreateBeginId, new GridCreateTime());
+                metricLogger.CancelBegin(gridCreateBeginId, GridCreateTimeMetric);
                 throw new Exception($"Failed to insert {GridItemEntityName} grid for {gridOuterKeyProperties.ToString()} and version {gridVersionNumber} into SQL Server.", e);
             }
-            metricLogger.End(gridCreateBeginId, new GridCreateTime());
-            metricLogger.Increment(new GridCreated());
+            metricLogger.End(gridCreateBeginId, GridCreateTimeMetric);
+            metricLogger.Increment(GridCreatedMetric);
 
             return gridVersionNumber;
         }
