@@ -9,17 +9,17 @@ A prototype for a system persisting grids of data to a database, with advanced s
 * Simple UI allowing complete CRUD operations on grids (and data points within grids)
 
 #### Class Hierarchy Refactoring
-* StockPriceBulkPersister
-  * (DONE) Create a BulkPersisterBase class
-  * (DONE) Move 'bufferSizeLimit' to BulkPersisterBase class
-  * (DONE) Most of BulkAddEmitter and BulkDeleteEmitter could be made more generic... in fact could make abstract classes out of these and implement derived version with relevant overridden bits as inner classes
-  * Figure out if theres anything not used currently defined in StockPriceBulkPersister and remove it (or if specific to itemwize loading move it to PersisterBase)
-  * Update unit tests to duplicate for StockPriceBulkPersister, and rename ones that should go to CommonBase appropriately (or if tests are done via StockPrice, considering naming it CommonBaseTests)
-* Change inheritance hierarchy of weather forecast aswell to make stock price
-* Update metrics to be overridable
 * Add metrics to BulkAddEmitter and BulkDeleteEmitter and make these overiddable too
+* Add metrics generally to BulkPersister
 
 #### Immediate TODO
+* Create separate test classes for PersisterCommonBase, Persister, and BulkPersister
+* Move StockPrices and WeatherForecasts in *.Samples namespaces (can be moved to separate github project later)
+* PowerGrid.Persistence.SqlServer namespace tests should redefine stock prices persisters as a method to test abstract classes
+* Can validation of items in persister be put into an abstract method (rather than in Persist())?
+* 'DeleteFirst' option for Persist() method
+* Add examples to 'terminology' below... e.g. for outer and common key properties... use grid diagram to enhance... and also JSON payload example to Persist() method.
+
 * Inconsistencies in [model class]GridItem and [model class] records... some are records with no param validation (e.g. for empty/null strings), some have param validation.  Validation is done in persister, so maybe that's why I left it off.  Need to decide approach and make consistent.
 * StockPricePersister (and any other persister classes) should have logging and metrics.
   * Create generic 'basic' metrics in base class which can be overriden with specific instances (on a per grod-type basis)... i.e. if clients don't care about getting specific metrics for each grid type the leave as is... if they want distinct ones then create your own metrics in classes derived from PersisterBase.  Possibly these could be part of the generic signature.
