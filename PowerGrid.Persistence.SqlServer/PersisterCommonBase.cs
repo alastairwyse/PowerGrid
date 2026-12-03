@@ -121,8 +121,6 @@ namespace PowerGrid.Persistence.SqlServer
                 throw new ArgumentOutOfRangeException(nameof(retryInterval), $"Parameter '{nameof(retryInterval)}' with value {retryInterval} cannot be less than 0.");
             if (retryInterval > 120)
                 throw new ArgumentOutOfRangeException(nameof(retryInterval), $"Parameter '{nameof(retryInterval)}' with value {retryInterval} cannot be greater than 120.");
-            if (operationTimeout < 0)
-                throw new ArgumentOutOfRangeException(nameof(operationTimeout), $"Parameter '{nameof(operationTimeout)}' with value {operationTimeout} cannot be less than 0.");
 
             this.connectionString = connectionString;
             this.operationTimeout = operationTimeout;

@@ -13,21 +13,15 @@ A prototype for a system persisting grids of data to a database, with advanced s
 * Add metrics generally to BulkPersister
 
 #### Immediate TODO
-* Create separate test classes for PersisterCommonBase, Persister, and BulkPersister
+* 'DeleteFirst' option for Persist() method
 * Move StockPrices and WeatherForecasts in *.Samples namespaces (can be moved to separate github project later)
 * PowerGrid.Persistence.SqlServer namespace tests should redefine stock prices persisters as a method to test abstract classes
 * Can validation of items in persister be put into an abstract method (rather than in Persist())?
-* 'DeleteFirst' option for Persist() method
 * Add examples to 'terminology' below... e.g. for outer and common key properties... use grid diagram to enhance... and also JSON payload example to Persist() method.
-
 * Inconsistencies in [model class]GridItem and [model class] records... some are records with no param validation (e.g. for empty/null strings), some have param validation.  Validation is done in persister, so maybe that's why I left it off.  Need to decide approach and make consistent.
-* StockPricePersister (and any other persister classes) should have logging and metrics.
-  * Create generic 'basic' metrics in base class which can be overriden with specific instances (on a per grod-type basis)... i.e. if clients don't care about getting specific metrics for each grid type the leave as is... if they want distinct ones then create your own metrics in classes derived from PersisterBase.  Possibly these could be part of the generic signature.
-* Validation in persister should be an abstract method, or passed to constructor (probably abstract method or lambda, as I can't see that it would need to be different for different persister instances)
+* Add overridden metrics for WeatherForecast persister
 * Use new .NET Lock class (https://learn.microsoft.com/en-us/dotnet/api/system.threading.lock?view=net-10.0&viewFallbackFrom=net-8.0) if implementing in .NET 9.0+
-* Should PersistenceConcurrencyManager accept a Func rather than Action?
 * Validator and ordering 'chain' in StockPricePersister... would be easier to read if creating extension methods in LINQ style.  Find a way to do this, but limit the scope (don't let it be global)... maybe by adding a T type constraint to be be IGridItem, or limiting via defined namespace??
-* StockPricePersister needs test for constructor parameters
 
 #### Longer Term TODO
 * Make sure code documentation (XML comments) is consistent re grid items vs entities... ensure 'grid item' terminology is only used to refer to outer key properties.  DOUBLE CHECK ON grid items vs entities... NNED TO MAKE SURE THIS IS CONSISTENT.
