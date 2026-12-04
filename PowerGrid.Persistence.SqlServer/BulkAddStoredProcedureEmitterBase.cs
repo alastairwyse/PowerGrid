@@ -20,6 +20,8 @@ using System.Data;
 using System.Globalization;
 using Microsoft.Data.SqlClient;
 using PowerGrid.Core;
+using PowerGrid.Persistence.Metrics;
+using ApplicationMetrics;
 
 namespace PowerGrid.Persistence.SqlServer
 {
@@ -81,21 +83,29 @@ namespace PowerGrid.Persistence.SqlServer
         /// </summary>
         protected override void Persist()
         {
-            bulkInsertStagingTable.Rows.Clear();
-            foreach (TGridItem currentGridItem in buffer)
+            Guid beginId = metricLogger.Begin(new GridItemInsertTime());
+            try
             {
-                var row = bulkInsertStagingTable.NewRow();
-                CopyGridItemToDataRow(row, currentGridItem);
-                bulkInsertStagingTable.Rows.Add(row);
+                bulkInsertStagingTable.Rows.Clear();
+                foreach (TGridItem currentGridItem in buffer)
+                {
+                    var row = bulkInsertStagingTable.NewRow();
+                    CopyGridItemToDataRow(row, currentGridItem);
+                    bulkInsertStagingTable.Rows.Add(row);
+                }
+                var parameters = new List<SqlParameter>()
+                {
+                    CreateSqlParameterWithValue("@GridItems", SqlDbType.Structured, bulkInsertStagingTable),
+                    CreateSqlParameterWithValue(transactionTimestampParameterName, SqlDbType.DateTime2, transactionTimestamp)
+                };
+                ExecuteStoredProcedureWithDeadlockRetry(BulkInsertStoredProcedureName, parameters);
+                bulkInsertStagingTable.Rows.Clear();
+                buffer.Clear();
             }
-            var parameters = new List<SqlParameter>()
+            catch
             {
-                CreateSqlParameterWithValue("@GridItems", SqlDbType.Structured, bulkInsertStagingTable),
-                CreateSqlParameterWithValue(transactionTimestampParameterName, SqlDbType.DateTime2, transactionTimestamp)
-            };
-            ExecuteStoredProcedureWithDeadlockRetry(BulkInsertStoredProcedureName, parameters);
-            bulkInsertStagingTable.Rows.Clear();
-            buffer.Clear();
+                throw;
+            }
         }
 
         #endregion

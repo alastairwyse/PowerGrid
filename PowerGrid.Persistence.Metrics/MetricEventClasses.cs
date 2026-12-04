@@ -412,6 +412,66 @@ namespace PowerGrid.Persistence.Metrics
     }
 
     /// <summary>
+    /// Amount metric which records the number of buffered items inserted into grid in bulk as part of a PersistGrid() operation.
+    /// </summary>
+    public class GridItemsBulkInserted : AmountMetric
+    {
+        protected static String staticName = "GridItemsBulkInserted";
+        protected static String staticDescription = "The number of buffered items inserted into a grid in bulk as part of a PersistGrid() operation";
+
+        public GridItemsBulkInserted()
+        {
+            base.name = staticName;
+            base.description = staticDescription;
+        }
+    }
+
+    /// <summary>
+    /// Interval metric which records the time taken to insert a set of buffered items into a grid in bulk as part of a PersistGrid() operation.
+    /// </summary>
+    public class GridItemsBulkInsertTime : IntervalMetric
+    {
+        protected static String staticName = "GridItemsBulkInsertTime";
+        protected static String staticDescription = "The time taken to insert a set of buffered items into a grid in bulk as part of a PersistGrid() operation";
+
+        public GridItemsBulkInsertTime()
+        {
+            base.name = staticName;
+            base.description = staticDescription;
+        }
+    }
+
+    /// <summary>
+    /// Amount metric which records the number of buffered items deleted from a grid in bulk as part of a PersistGrid() operation.
+    /// </summary>
+    public class GridItemsBulkDeleted : AmountMetric
+    {
+        protected static String staticName = "GridItemsBulkDeleted";
+        protected static String staticDescription = "The number of buffered items deleted from a grid in bulk as part of a PersistGrid() operation";
+
+        public GridItemsBulkDeleted()
+        {
+            base.name = staticName;
+            base.description = staticDescription;
+        }
+    }
+
+    /// <summary>
+    /// Interval metric which records the time taken to delete a set of buffered items from a grid in bulk as part of a PersistGrid() operation.
+    /// </summary>
+    public class GridItemsBulkDeleteTime : IntervalMetric
+    {
+        protected static String staticName = "GridItemsBulkDeleteTime";
+        protected static String staticDescription = "The time taken to delete a set of buffered items from a grid in bulk as part of a PersistGrid() operation";
+
+        public GridItemsBulkDeleteTime()
+        {
+            base.name = staticName;
+            base.description = staticDescription;
+        }
+    }
+
+    /// <summary>
     /// Interval metric which records the time taken to retrieve the current maximum grid version from persistent storage.
     /// </summary>
     public class GridMaximumVersionRetrieveTime : IntervalMetric
