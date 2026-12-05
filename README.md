@@ -13,6 +13,7 @@ A prototype for a system persisting grids of data to a database, with advanced s
 * Add metrics generally to BulkPersister
 
 #### Immediate TODO
+* BulkPersistenceStoredProcedureEmitterBase should have unit tests for deadlock retry
 * 'DeleteFirst' option for Persist() method
 * Move StockPrices and WeatherForecasts in *.Samples namespaces (can be moved to separate github project later)
 * PowerGrid.Persistence.SqlServer namespace tests should redefine stock prices persisters as a method to test abstract classes

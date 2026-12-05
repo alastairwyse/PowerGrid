@@ -44,6 +44,7 @@ namespace PowerGrid.Persistence.SqlServer
         /// <param name="sqlRetryLogicOption">Parameters for retrying when transient errors occur.</param>
         /// <param name="operationTimeout">The timeout in seconds before terminating an operation against the SQL Server database.  A value of 0 indicates no limit.</param>
         /// <param name="connectionRetryAction">The action to invoke if an action is retried due to a transient error.</param>
+        /// <param name="metricLogger">The logger for metrics.</param>
         public BulkAddStoredProcedureEmitterBase
         (
             DateTime transactionTimestamp,
@@ -54,9 +55,10 @@ namespace PowerGrid.Persistence.SqlServer
             SqlTransaction sqlTransaction,
             SqlRetryLogicOption sqlRetryLogicOption,
             Int32 operationTimeout,
-            EventHandler<SqlRetryingEventArgs> connectionRetryAction
+            EventHandler<SqlRetryingEventArgs> connectionRetryAction,
+            IMetricLogger metricLogger
         )
-            : base(transactionTimestamp, bufferSizeLimit, sqlConnectionShim, sqlCommandShim, sqlConnection, sqlTransaction, sqlRetryLogicOption, operationTimeout, connectionRetryAction)
+            : base(transactionTimestamp, bufferSizeLimit, sqlConnectionShim, sqlCommandShim, sqlConnection, sqlTransaction, sqlRetryLogicOption, operationTimeout, connectionRetryAction, metricLogger)
         {
         }
 
@@ -83,7 +85,8 @@ namespace PowerGrid.Persistence.SqlServer
         /// </summary>
         protected override void Persist()
         {
-            Guid beginId = metricLogger.Begin(new GridItemInsertTime());
+            Guid beginId = metricLogger.Begin(new GridItemsBulkInsertTime());
+            Int32 initialBufferSize = buffer.Count;
             try
             {
                 bulkInsertStagingTable.Rows.Clear();
@@ -101,9 +104,12 @@ namespace PowerGrid.Persistence.SqlServer
                 ExecuteStoredProcedureWithDeadlockRetry(BulkInsertStoredProcedureName, parameters);
                 bulkInsertStagingTable.Rows.Clear();
                 buffer.Clear();
+                metricLogger.End(beginId, new GridItemsBulkInsertTime());
+                metricLogger.Add(new GridItemsBulkInserted(), initialBufferSize);
             }
             catch
             {
+                metricLogger.CancelBegin(beginId, new GridItemsBulkInsertTime());
                 throw;
             }
         }

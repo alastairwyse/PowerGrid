@@ -19,6 +19,8 @@ using System.Collections.Generic;
 using System.Data;
 using Microsoft.Data.SqlClient;
 using PowerGrid.Core;
+using PowerGrid.Persistence.Metrics;
+using ApplicationMetrics;
 
 namespace PowerGrid.Persistence.SqlServer
 {
@@ -41,6 +43,7 @@ namespace PowerGrid.Persistence.SqlServer
         /// <param name="sqlRetryLogicOption">Parameters for retrying when transient errors occur.</param>
         /// <param name="operationTimeout">The timeout in seconds before terminating an operation against the SQL Server database.  A value of 0 indicates no limit.</param>
         /// <param name="connectionRetryAction">The action to invoke if an action is retried due to a transient error.</param>
+        /// <param name="metricLogger">The logger for metrics.</param>
         public BulkDeleteStoredProcedureEmitterBase
         (
             DateTime transactionTimestamp,
@@ -51,9 +54,10 @@ namespace PowerGrid.Persistence.SqlServer
             SqlTransaction sqlTransaction,
             SqlRetryLogicOption sqlRetryLogicOption,
             Int32 operationTimeout,
-            EventHandler<SqlRetryingEventArgs> connectionRetryAction
+            EventHandler<SqlRetryingEventArgs> connectionRetryAction,
+            IMetricLogger metricLogger
         )
-            : base(transactionTimestamp, bufferSizeLimit, sqlConnectionShim, sqlCommandShim, sqlConnection, sqlTransaction, sqlRetryLogicOption, operationTimeout, connectionRetryAction)
+            : base(transactionTimestamp, bufferSizeLimit, sqlConnectionShim, sqlCommandShim, sqlConnection, sqlTransaction, sqlRetryLogicOption, operationTimeout, connectionRetryAction, metricLogger)
         {
         }
 
@@ -73,20 +77,32 @@ namespace PowerGrid.Persistence.SqlServer
         /// </summary>
         protected override void Persist()
         {
-            foreach (TGridItemPTO currentGridItem in buffer)
+            Guid beginId = metricLogger.Begin(new GridItemsBulkDeleteTime());
+            Int32 initialBufferSize = buffer.Count;
+            try
             {
-                var row = bulkDeleteStagingTable.NewRow();
-                row[idColumnName] = currentGridItem.Id;
-                bulkDeleteStagingTable.Rows.Add(row);
-            }
-            var parameters = new List<SqlParameter>()
+                foreach (TGridItemPTO currentGridItem in buffer)
+                {
+                    var row = bulkDeleteStagingTable.NewRow();
+                    row[idColumnName] = currentGridItem.Id;
+                    bulkDeleteStagingTable.Rows.Add(row);
+                }
+                var parameters = new List<SqlParameter>()
                 {
                     CreateSqlParameterWithValue("@GridItemIds", SqlDbType.Structured, bulkDeleteStagingTable),
                     CreateSqlParameterWithValue(transactionTimestampParameterName, SqlDbType.DateTime2, transactionTimestamp)
                 };
-            ExecuteStoredProcedureWithDeadlockRetry(BulkDeleteStoredProcedureName, parameters);
-            bulkDeleteStagingTable.Rows.Clear();
-            buffer.Clear();
+                ExecuteStoredProcedureWithDeadlockRetry(BulkDeleteStoredProcedureName, parameters);
+                bulkDeleteStagingTable.Rows.Clear();
+                buffer.Clear();
+                metricLogger.End(beginId, new GridItemsBulkDeleteTime());
+                metricLogger.Add(new GridItemsBulkDeleted(), initialBufferSize);
+            }
+            catch
+            {
+                metricLogger.CancelBegin(beginId, new GridItemsBulkDeleteTime());
+                throw;
+            }
         }
 
         #endregion

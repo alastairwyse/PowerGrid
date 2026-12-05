@@ -462,13 +462,13 @@ namespace PowerGrid.Persistence.SqlServer
         /// <inheritdoc/>
         protected override BulkAddStoredProcedureEmitterBase<WeatherForecastGridItem> InitializeBulkAddEmitter(DateTime transactionTimestamp, SqlConnection connection, SqlTransaction transaction)
         {
-            return new BulkAddEmitter(transactionTimestamp, bufferSizeLimit, sqlConnectionShim, sqlCommandShim, connection, transaction, sqlRetryLogicOption, operationTimeout, connectionRetryAction);
+            return new BulkAddEmitter(transactionTimestamp, bufferSizeLimit, sqlConnectionShim, sqlCommandShim, connection, transaction, sqlRetryLogicOption, operationTimeout, connectionRetryAction, metricLogger);
         }
 
         /// <inheritdoc/>
         protected override BulkDeleteStoredProcedureEmitterBase<WeatherForecastGridItemPTO> InitializeBulkDeleteEmitter(DateTime transactionTimestamp, SqlConnection connection, SqlTransaction transaction)
         {
-            return new BulkDeleteEmitter(transactionTimestamp, bufferSizeLimit, sqlConnectionShim, sqlCommandShim, connection, transaction, sqlRetryLogicOption, operationTimeout, connectionRetryAction);
+            return new BulkDeleteEmitter(transactionTimestamp, bufferSizeLimit, sqlConnectionShim, sqlCommandShim, connection, transaction, sqlRetryLogicOption, operationTimeout, connectionRetryAction, metricLogger);
         }
 
         #endregion
@@ -505,6 +505,7 @@ namespace PowerGrid.Persistence.SqlServer
             /// <param name="sqlRetryLogicOption">Parameters for retrying when transient errors occur.</param>
             /// <param name="operationTimeout">The timeout in seconds before terminating an operation against the SQL Server database.  A value of 0 indicates no limit.</param>
             /// <param name="connectionRetryAction">The action to invoke if an action is retried due to a transient error.</param>
+            /// <param name="metricLogger">The logger for metrics.</param>
             public BulkAddEmitter
             (
                 DateTime transactionTimestamp,
@@ -515,9 +516,10 @@ namespace PowerGrid.Persistence.SqlServer
                 SqlTransaction sqlTransaction,
                 SqlRetryLogicOption sqlRetryLogicOption,
                 Int32 operationTimeout,
-                EventHandler<SqlRetryingEventArgs> connectionRetryAction
+                EventHandler<SqlRetryingEventArgs> connectionRetryAction,
+                IMetricLogger metricLogger
             )
-                : base(transactionTimestamp, bufferSizeLimit, sqlConnectionShim, sqlCommandShim, sqlConnection, sqlTransaction, sqlRetryLogicOption, operationTimeout, connectionRetryAction)
+                : base(transactionTimestamp, bufferSizeLimit, sqlConnectionShim, sqlCommandShim, sqlConnection, sqlTransaction, sqlRetryLogicOption, operationTimeout, connectionRetryAction, metricLogger)
             {
             }
 
@@ -571,6 +573,7 @@ namespace PowerGrid.Persistence.SqlServer
             /// <param name="sqlRetryLogicOption">Parameters for retrying when transient errors occur.</param>
             /// <param name="operationTimeout">The timeout in seconds before terminating an operation against the SQL Server database.  A value of 0 indicates no limit.</param>
             /// <param name="connectionRetryAction">The action to invoke if an action is retried due to a transient error.</param>
+            /// <param name="metricLogger">The logger for metrics.</param>
             public BulkDeleteEmitter
             (
                 DateTime transactionTimestamp,
@@ -581,9 +584,10 @@ namespace PowerGrid.Persistence.SqlServer
                 SqlTransaction sqlTransaction,
                 SqlRetryLogicOption sqlRetryLogicOption,
                 Int32 operationTimeout,
-                EventHandler<SqlRetryingEventArgs> connectionRetryAction
+                EventHandler<SqlRetryingEventArgs> connectionRetryAction,
+                IMetricLogger metricLogger
             )
-                : base(transactionTimestamp, bufferSizeLimit, sqlConnectionShim, sqlCommandShim, sqlConnection, sqlTransaction, sqlRetryLogicOption, operationTimeout, connectionRetryAction)
+                : base(transactionTimestamp, bufferSizeLimit, sqlConnectionShim, sqlCommandShim, sqlConnection, sqlTransaction, sqlRetryLogicOption, operationTimeout, connectionRetryAction, metricLogger)
             {
             }
         }

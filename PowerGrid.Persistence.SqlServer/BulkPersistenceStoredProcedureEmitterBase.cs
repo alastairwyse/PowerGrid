@@ -19,6 +19,7 @@ using System.Collections.Generic;
 using System.Data;
 using Microsoft.Data.SqlClient;
 using PowerGrid.Core;
+using ApplicationMetrics;
 
 namespace PowerGrid.Persistence.SqlServer
 {
@@ -90,6 +91,8 @@ namespace PowerGrid.Persistence.SqlServer
         protected Int32 operationTimeout;
         /// <summary>The action to invoke if an action is retried due to a transient error.</summary>
         protected EventHandler<SqlRetryingEventArgs> connectionRetryAction;
+        /// <summary>The logger for metrics.</summary>
+        protected IMetricLogger metricLogger;
         /// <summary>Indicates whether the object has been disposed.</summary>
         protected Boolean disposed;
 
@@ -105,6 +108,7 @@ namespace PowerGrid.Persistence.SqlServer
         /// <param name="sqlRetryLogicOption">Parameters for retrying when transient errors occur.</param>
         /// <param name="operationTimeout">The timeout in seconds before terminating an operation against the SQL Server database.  A value of 0 indicates no limit.</param>
         /// <param name="connectionRetryAction">The action to invoke if an action is retried due to a transient error.</param>
+        /// <param name="metricLogger">The logger for metrics.</param>
         public BulkPersistenceStoredProcedureEmitterBase
         (
             DateTime transactionTimestamp,
@@ -115,7 +119,8 @@ namespace PowerGrid.Persistence.SqlServer
             SqlTransaction sqlTransaction,
             SqlRetryLogicOption sqlRetryLogicOption,
             Int32 operationTimeout,
-            EventHandler<SqlRetryingEventArgs> connectionRetryAction
+            EventHandler<SqlRetryingEventArgs> connectionRetryAction, 
+            IMetricLogger metricLogger
         )
         {
             bulkInsertStagingTable = new DataTable();
@@ -151,6 +156,8 @@ namespace PowerGrid.Persistence.SqlServer
             this.sqlTransaction = sqlTransaction;
             this.sqlRetryLogicOption = sqlRetryLogicOption;
             this.operationTimeout = operationTimeout;
+            this.connectionRetryAction = connectionRetryAction;
+            this.metricLogger = metricLogger;
             disposed = false;
         }
 
