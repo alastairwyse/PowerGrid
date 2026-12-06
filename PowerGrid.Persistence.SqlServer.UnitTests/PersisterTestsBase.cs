@@ -40,8 +40,8 @@ namespace PowerGrid.Persistence.SqlServer.UnitTests
         protected const String testConnectionString = "Server=127.0.0.1;Database=PowerGrid;User Id=user;Password=pwd=%X9sjQb;Encrypt=false;Authentication=SqlPassword";
 
         protected TestUtilities utils;
-        protected List<SqlRetryingEventArgs> connectionRetryActionInvocationParameters;
-        protected EventHandler<SqlRetryingEventArgs> connectionRetryAction;
+        //protected List<SqlRetryingEventArgs> connectionRetryActionInvocationParameters;
+        //protected EventHandler<SqlRetryingEventArgs> connectionRetryAction;
         protected IApplicationLogger mockLogger;
         protected IMetricLogger mockMetricLogger;
         protected IDateTimeProvider mockDateTimeProvider;

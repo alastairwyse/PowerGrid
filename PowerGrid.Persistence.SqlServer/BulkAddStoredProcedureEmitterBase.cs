@@ -80,12 +80,24 @@ namespace PowerGrid.Persistence.SqlServer
 
         #endregion
 
+        #region Overridable Metric Classes
+
+        #pragma warning disable 1591
+
+        protected virtual IntervalMetric GridItemsBulkInsertTimeMetric { get => new GridItemsBulkInsertTime(); }
+
+        protected virtual AmountMetric GridItemsBulkInsertedMetric { get => new GridItemsBulkInserted(); }
+
+        #pragma warning restore 1591
+
+        #endregion
+
         /// <summary>
         /// Persists all buffered items and then clears the buffer.
         /// </summary>
         protected override void Persist()
         {
-            Guid beginId = metricLogger.Begin(new GridItemsBulkInsertTime());
+            Guid beginId = metricLogger.Begin(GridItemsBulkInsertTimeMetric);
             Int32 initialBufferSize = buffer.Count;
             try
             {
@@ -104,12 +116,12 @@ namespace PowerGrid.Persistence.SqlServer
                 ExecuteStoredProcedureWithDeadlockRetry(BulkInsertStoredProcedureName, parameters);
                 bulkInsertStagingTable.Rows.Clear();
                 buffer.Clear();
-                metricLogger.End(beginId, new GridItemsBulkInsertTime());
-                metricLogger.Add(new GridItemsBulkInserted(), initialBufferSize);
+                metricLogger.End(beginId, GridItemsBulkInsertTimeMetric);
+                metricLogger.Add(GridItemsBulkInsertedMetric, initialBufferSize);
             }
             catch
             {
-                metricLogger.CancelBegin(beginId, new GridItemsBulkInsertTime());
+                metricLogger.CancelBegin(beginId, GridItemsBulkInsertTimeMetric);
                 throw;
             }
         }

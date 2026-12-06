@@ -22,7 +22,7 @@ namespace PowerGrid.Persistence.SqlServer.UnitTests
     /// <summary>
     /// Unit tests for the PowerGrid.Persistence.SqlServer.PersisterCommonBase class.
     /// </summary>
-    /// <remarks>As <see cref="PersisterCommonBase{TEntity, TCommonKeyProperties, TOuterKeyProperties, TGridItem, TGridItemPTO}"/></remarks> is abstract, tests are performed via <see cref="StockPricePersister"/>.
+    /// <remarks>As <see cref="PersisterCommonBase{TEntity, TCommonKeyProperties, TOuterKeyProperties, TGridItem, TGridItemPTO}"/> is abstract, tests are performed via <see cref="StockPricePersister"/>.</remarks>
     public class PersisterCommonBaseTests : PersisterTestsBase
     {
         private StockPricePersister testStockPricePersister;

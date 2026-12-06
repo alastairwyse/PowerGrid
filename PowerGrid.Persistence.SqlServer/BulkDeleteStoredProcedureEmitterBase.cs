@@ -72,12 +72,24 @@ namespace PowerGrid.Persistence.SqlServer
 
         #endregion
 
+        #region Overridable Metric Classes
+
+        #pragma warning disable 1591
+
+        protected virtual IntervalMetric GridItemsBulkDeleteTimeMetric { get => new GridItemsBulkDeleteTime(); }
+
+        protected virtual AmountMetric GridItemsBulkDeletedMetric { get => new GridItemsBulkDeleted(); }
+
+        #pragma warning restore 1591
+
+        #endregion
+
         /// <summary>
         /// Deletes all buffered items and then clears the buffer.
         /// </summary>
         protected override void Persist()
         {
-            Guid beginId = metricLogger.Begin(new GridItemsBulkDeleteTime());
+            Guid beginId = metricLogger.Begin(GridItemsBulkDeleteTimeMetric);
             Int32 initialBufferSize = buffer.Count;
             try
             {
@@ -95,12 +107,12 @@ namespace PowerGrid.Persistence.SqlServer
                 ExecuteStoredProcedureWithDeadlockRetry(BulkDeleteStoredProcedureName, parameters);
                 bulkDeleteStagingTable.Rows.Clear();
                 buffer.Clear();
-                metricLogger.End(beginId, new GridItemsBulkDeleteTime());
-                metricLogger.Add(new GridItemsBulkDeleted(), initialBufferSize);
+                metricLogger.End(beginId, GridItemsBulkDeleteTimeMetric);
+                metricLogger.Add(GridItemsBulkDeletedMetric, initialBufferSize);
             }
             catch
             {
-                metricLogger.CancelBegin(beginId, new GridItemsBulkDeleteTime());
+                metricLogger.CancelBegin(beginId, GridItemsBulkDeleteTimeMetric);
                 throw;
             }
         }
