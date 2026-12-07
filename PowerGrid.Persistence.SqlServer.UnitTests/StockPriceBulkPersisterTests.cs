@@ -166,6 +166,7 @@ namespace PowerGrid.Persistence.SqlServer.UnitTests
                 testStockPriceBulkPersister.PersistGrid(testOuterKeyProperties, testGridItems);
             });
 
+            mockSqlTransactionShim.Received(1).Rollback(Arg.Any<SqlTransaction>());
             mockMetricLogger.Received(1).Begin(Arg.Any<GridBulkPersistTime>());
             mockMetricLogger.Received(1).CancelBegin(testBeginId, Arg.Any<GridBulkPersistTime>());
             Assert.That(e.Message, Does.StartWith($"Failed to persist grid to SQL Server."));
@@ -236,6 +237,7 @@ namespace PowerGrid.Persistence.SqlServer.UnitTests
                 testStockPriceBulkPersister.PersistGrid(testOuterKeyProperties, testGridItems);
             });
 
+            mockSqlTransactionShim.Received(1).Rollback(Arg.Any<SqlTransaction>());
             mockMetricLogger.Received(1).Begin(Arg.Any<GridBulkPersistTime>());
             mockMetricLogger.Received(1).CancelBegin(testBeginId, Arg.Any<GridBulkPersistTime>());
             Assert.That(e.Message, Does.StartWith($"Failed to persist grid to SQL Server."));
@@ -1024,6 +1026,7 @@ namespace PowerGrid.Persistence.SqlServer.UnitTests
             mockSqlCommandShim.Received(2).AddParameter(Arg.Any<SqlCommand>(), "@Date", SqlDbType.NVarChar, testDate.ToString(transactSql23DateStyle));
             mockSqlCommandShim.Received(1).AddParameter(Arg.Any<SqlCommand>(), "@CurrentDateTime", SqlDbType.NVarChar, testDeleteTimestamp.ToString(transactSql126DateStyle));
             mockSqlCommandShim.Received(1).AddParameter(Arg.Any<SqlCommand>(), "@DeleteDateTime", SqlDbType.NVarChar, testDeleteTimestamp.AddTicks(-1).ToString(transactSql126DateStyle));
+            mockSqlTransactionShim.Received(1).Rollback(Arg.Any<SqlTransaction>());
             mockMetricLogger.Received(1).Begin(Arg.Any<LatestGridSoftDeleteTime>());
             mockMetricLogger.Received(1).CancelBegin(testBeginId, Arg.Any<LatestGridSoftDeleteTime>());
             Assert.That(e.Message, Does.StartWith($"Failed to delete latest grid items for StockPriceGridOuterKeyProperties {{ Tag = 'Market', DataSource = 'Refinitiv', Date = '2026-06-26' }} in SQL Server."));

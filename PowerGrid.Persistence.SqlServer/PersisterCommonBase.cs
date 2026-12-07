@@ -359,6 +359,7 @@ namespace PowerGrid.Persistence.SqlServer
                     }
                     catch (Exception e)
                     {
+                        sqlTransactionShim.Rollback(transaction);
                         metricLogger.CancelBegin(beginId, LatestGridSoftDeleteTimeMetric);
                         throw new Exception($"Failed to delete latest grid items for {gridOuterKeyProperties.ToString()} in SQL Server.", e);
                     }

@@ -158,6 +158,7 @@ namespace PowerGrid.Persistence.SqlServer.UnitTests
                 testWeatherForecastBulkPersister.PersistGrid(testOuterKeyProperties, testGridItems);
             });
 
+            mockSqlTransactionShim.Received(1).Rollback(Arg.Any<SqlTransaction>());
             Assert.That(e.Message, Does.StartWith($"Failed to persist grid to SQL Server."));
             Assert.That(e.InnerException.Message, Does.StartWith($"Failed to compare new weather forecast grid to existing grid in SQL Server for WeatherForecastGridOuterKeyProperties {{ Tag = 'Apple', Date = '2026-09-22', Time = '22:00:00' }}, and transaction time '2026-09-22T01:23:45.0000040'"));
             Assert.That(e.InnerException.InnerException is GridContentsValidationException<WeatherForecast>);
@@ -221,6 +222,7 @@ namespace PowerGrid.Persistence.SqlServer.UnitTests
                 testWeatherForecastBulkPersister.PersistGrid(testOuterKeyProperties, testGridItems);
             });
 
+            mockSqlTransactionShim.Received(1).Rollback(Arg.Any<SqlTransaction>());
             Assert.That(e.Message, Does.StartWith($"Failed to persist grid to SQL Server."));
             Assert.That(e.InnerException.Message, Does.StartWith($"Failed to compare new weather forecast grid to existing grid in SQL Server for WeatherForecastGridOuterKeyProperties {{ Tag = 'Apple', Date = '2026-09-22', Time = '22:00:00' }}, and transaction time '2026-09-22T01:23:45.0000040'"));
             Assert.That(e.InnerException.InnerException is GridContentsDuplicateItemsException<WeatherForecast>);
@@ -947,6 +949,7 @@ namespace PowerGrid.Persistence.SqlServer.UnitTests
             mockSqlCommandShim.Received(2).AddParameter(Arg.Any<SqlCommand>(), "@Time", SqlDbType.NVarChar, testTime.ToString(transactSql24TimeStyle));
             mockSqlCommandShim.Received(1).AddParameter(Arg.Any<SqlCommand>(), "@CurrentDateTime", SqlDbType.NVarChar, testDeleteTimestamp.ToString(transactSql126DateStyle));
             mockSqlCommandShim.Received(1).AddParameter(Arg.Any<SqlCommand>(), "@DeleteDateTime", SqlDbType.NVarChar, testDeleteTimestamp.AddTicks(-1).ToString(transactSql126DateStyle));
+            mockSqlTransactionShim.Received(1).Rollback(Arg.Any<SqlTransaction>());
             Assert.That(e.Message, Does.StartWith($"Failed to delete latest grid items for WeatherForecastGridOuterKeyProperties {{ Tag = 'www.bom.gov.au', Date = '2026-09-15', Time = '21:00:00' }} in SQL Server."));
             Assert.That(e.InnerException == mockException);
         }
