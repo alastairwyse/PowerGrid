@@ -830,6 +830,39 @@ namespace PowerGrid.Persistence.SqlServer
         }
 
         /// <summary>
+        /// Soft deletes all items in the latest grid in persistent storage with the specified properties.
+        /// </summary>
+        /// <param name="gridOuterKeyProperties">The <see cref="IGridOuterKeyProperties">outer key properties</see> of the grid to delete.</param>
+        /// <param name="deleteTimestamp">The timestamp at which the item's period of validity should end.</param>
+        /// <param name="connection">The connection to use to delete the grid items.</param>
+        /// <param name="command">The command to use to delete the grid items.</param>W
+        /// <param name="transaction">The transaction to use to delete the grid items.</param>
+        /// <remarks>All items are 'soft' deleted by end-dating the item's period of validity in the <see href="https://en.wikipedia.org/wiki/Temporal_database">temporal model</see>.</remarks>
+        protected void SoftDeleteLatestGrid(TOuterKeyProperties gridOuterKeyProperties, DateTime deleteTimestamp, SqlConnection connection, SqlCommand command, SqlTransaction transaction)
+        {
+            Guid beginId = metricLogger.Begin(LatestGridSoftDeleteTimeMetric);
+            try
+            {
+                sqlCommandShim.SetCommandText(command, SoftDeleteLatestGridStatementSqlText);
+                PrepareCommand(connection, transaction, command);
+                AddGridOuterKeyPropertyQueryParameters(sqlCommandShim, command, gridOuterKeyProperties);
+                sqlCommandShim.AddParameter(command, currentDateTimeParameterName, SqlDbType.NVarChar, deleteTimestamp.ToString(transactSql126DateStyle));
+                sqlCommandShim.AddParameter(command, deleteDateTimeParameterName, SqlDbType.NVarChar, deleteTimestamp.AddTicks(-1).ToString(transactSql126DateStyle));
+                ExecuteNonQueryWithDeadlockRetry(connection, transaction, command);
+                sqlTransactionShim.Commit(transaction);
+                sqlConnectionShim.Close(connection);
+            }
+            catch (Exception e)
+            {
+                sqlTransactionShim.Rollback(transaction);
+                metricLogger.CancelBegin(beginId, LatestGridSoftDeleteTimeMetric);
+                throw new Exception($"Failed to delete latest grid items for {gridOuterKeyProperties.ToString()} in SQL Server.", e);
+            }
+            metricLogger.End(beginId, LatestGridSoftDeleteTimeMetric);
+            metricLogger.Increment(LatestGridSoftDeletedMetric);
+        }
+
+        /// <summary>
         /// Reads and returns transaction 'from' and 'to' properties from the specified <see cref="IDataReader"/>.
         /// </summary>
         /// <param name="dataReader">The <see cref="IDataReader"/> to read the properties from.</param>
