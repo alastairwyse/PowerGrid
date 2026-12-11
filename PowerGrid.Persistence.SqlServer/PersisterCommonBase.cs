@@ -344,27 +344,8 @@ namespace PowerGrid.Persistence.SqlServer
                 using (var command = new SqlCommand())
                 using (SqlTransaction transaction = sqlConnectionShim.BeginTransaction(connection))
                 {
-                    Guid beginId = metricLogger.Begin(LatestGridSoftDeleteTimeMetric);
-                    try
-                    {
-                        DateTime deleteTimestamp = dateTimeProvider.UtcNow();
-                        sqlCommandShim.SetCommandText(command, SoftDeleteLatestGridStatementSqlText);
-                        PrepareCommand(connection, transaction, command);
-                        AddGridOuterKeyPropertyQueryParameters(sqlCommandShim, command, gridOuterKeyProperties);
-                        sqlCommandShim.AddParameter(command, currentDateTimeParameterName, SqlDbType.NVarChar, deleteTimestamp.ToString(transactSql126DateStyle));
-                        sqlCommandShim.AddParameter(command, deleteDateTimeParameterName, SqlDbType.NVarChar, deleteTimestamp.AddTicks(-1).ToString(transactSql126DateStyle));
-                        ExecuteNonQueryWithDeadlockRetry(connection, transaction, command);
-                        sqlTransactionShim.Commit(transaction);
-                        sqlConnectionShim.Close(connection);
-                    }
-                    catch (Exception e)
-                    {
-                        sqlTransactionShim.Rollback(transaction);
-                        metricLogger.CancelBegin(beginId, LatestGridSoftDeleteTimeMetric);
-                        throw new Exception($"Failed to delete latest grid items for {gridOuterKeyProperties.ToString()} in SQL Server.", e);
-                    }
-                    metricLogger.End(beginId, LatestGridSoftDeleteTimeMetric);
-                    metricLogger.Increment(LatestGridSoftDeletedMetric);
+                    DateTime deleteTimestamp = dateTimeProvider.UtcNow();
+                    SoftDeleteLatestGrid(gridOuterKeyProperties, deleteTimestamp, connection, command, transaction); 
                 }
             }
         }
