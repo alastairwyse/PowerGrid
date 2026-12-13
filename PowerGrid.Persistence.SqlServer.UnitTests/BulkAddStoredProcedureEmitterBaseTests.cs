@@ -57,7 +57,7 @@ namespace PowerGrid.Persistence.SqlServer.UnitTests
             connectionRetryAction = (Object sender, SqlRetryingEventArgs eventArgs) => { connectionRetryActionInvocationParameters.Add(eventArgs); };
             mockMetricLogger = Substitute.For<IMetricLogger>();
             testTransactionTimestamp = testUtilities.CreateDataTimeFromString("2026-12-06 11:49:33.0000000");
-            testStockPriceBulkAddEmitter = new StockPriceBulkAddEmitter(testTransactionTimestamp, 4, mockSqlConnectionShim, mockSqlCommandShim, null, null, testSqlRetryLogicOption, 0, connectionRetryAction, mockMetricLogger);
+            testStockPriceBulkAddEmitter = new StockPriceBulkAddEmitter(testTransactionTimestamp, 4, mockSqlConnectionShim, mockSqlCommandShim, null, null, testSqlRetryLogicOption, 29, connectionRetryAction, mockMetricLogger);
         }
 
         [Test]
@@ -71,22 +71,40 @@ namespace PowerGrid.Persistence.SqlServer.UnitTests
         {
             // Tests the protected Persist() method via publis method Flush() which just calls Persist()
 
+
             const String testTag = "Market";
             const String testDataSource = "Refinitiv";
             DateOnly testDate = testUtilities.CreateDateOnlyFromString("2026-12-11");
             StockPriceGridItem gridItem1 = new(testTag, testDataSource, testDate, "Hitachi", 5593);
             StockPriceGridItem gridItem2 = new(testTag, testDataSource, testDate, "Sony", 4091);
             StockPriceGridItem gridItem3 = new(testTag, testDataSource, testDate, "Toyota", 3365);
+            List<String> capturedSqlParameterNames = new();
+            List<SqlDbType> capturedSqlParameterTypes = new();
+            List<Object> capturedSqlParameterValues = new();
             testStockPriceBulkAddEmitter.Emit(gridItem1);
             testStockPriceBulkAddEmitter.Emit(gridItem2);
             testStockPriceBulkAddEmitter.Emit(gridItem3);
             Guid testBeginId = Guid.Parse("e3e11c5a-5d54-4f3d-b4ea-de9e46c54627");
-            mockMetricLogger.Begin(Arg.Any<GridItemsBulkDeleteTime>()).Returns(testBeginId);
+            mockMetricLogger.Begin(Arg.Any<GridItemsBulkInsertTime>()).Returns(testBeginId);
+            mockSqlCommandShim.AddParameter
+            (
+                Arg.Any<SqlCommand>(),
+                Arg.Do<String>(parameterName => capturedSqlParameterNames.Add(parameterName)),
+                Arg.Do<SqlDbType>(parameterType => capturedSqlParameterTypes.Add(parameterType)),
+                Arg.Do<Object>(parameterValue => capturedSqlParameterValues.Add(parameterValue))
+            );
 
             testStockPriceBulkAddEmitter.Flush();
 
-            // TODO... need to figure out how to check contents of param @GridItems... should have done this already in AppAccess persistence
-            //   Likely intercept sqlCommandShim.AddParameter() via mock Action
+            mockSqlCommandShim.Received(1).SetCommandType(Arg.Any<SqlCommand>(), CommandType.StoredProcedure);
+            // TODO: Check captured parameters here
+            mockSqlCommandShim.Received(1).SetConnection(Arg.Any<SqlCommand>(), Arg.Any<SqlConnection>());
+            mockSqlCommandShim.Received(1).SetTransaction(Arg.Any<SqlCommand>(), Arg.Any<SqlTransaction>());
+            mockSqlCommandShim.Received(1).SetCommandTimeout(Arg.Any<SqlCommand>(), 29);
+            mockSqlCommandShim.Received(1).ExecuteNonQuery(Arg.Any<SqlCommand>());
+            mockMetricLogger.Received(1).Begin(Arg.Any<GridItemsBulkInsertTime>());
+            mockMetricLogger.Received(1).End(testBeginId, Arg.Any<GridItemsBulkInsertTime>());
+            mockMetricLogger.Received(1).Add(Arg.Any<GridItemsBulkInserted>(), 3);
         }
 
         #region Nested Classes
