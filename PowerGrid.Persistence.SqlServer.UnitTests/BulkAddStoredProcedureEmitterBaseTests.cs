@@ -71,7 +71,6 @@ namespace PowerGrid.Persistence.SqlServer.UnitTests
         {
             // Tests the protected Persist() method via publis method Flush() which just calls Persist()
 
-
             const String testTag = "Market";
             const String testDataSource = "Refinitiv";
             DateOnly testDate = testUtilities.CreateDateOnlyFromString("2026-12-11");
@@ -97,7 +96,6 @@ namespace PowerGrid.Persistence.SqlServer.UnitTests
             testStockPriceBulkAddEmitter.Flush();
 
             mockSqlCommandShim.Received(1).SetCommandType(Arg.Any<SqlCommand>(), CommandType.StoredProcedure);
-            // TODO: Check captured parameters here
             mockSqlCommandShim.Received(1).SetConnection(Arg.Any<SqlCommand>(), Arg.Any<SqlConnection>());
             mockSqlCommandShim.Received(1).SetTransaction(Arg.Any<SqlCommand>(), Arg.Any<SqlTransaction>());
             mockSqlCommandShim.Received(1).SetCommandTimeout(Arg.Any<SqlCommand>(), 29);
@@ -105,6 +103,19 @@ namespace PowerGrid.Persistence.SqlServer.UnitTests
             mockMetricLogger.Received(1).Begin(Arg.Any<GridItemsBulkInsertTime>());
             mockMetricLogger.Received(1).End(testBeginId, Arg.Any<GridItemsBulkInsertTime>());
             mockMetricLogger.Received(1).Add(Arg.Any<GridItemsBulkInserted>(), 3);
+            Assert.That(capturedSqlParameterNames.Count == 2);
+            Assert.That(capturedSqlParameterNames[0] == "@GridItems");
+            Assert.That(capturedSqlParameterNames[1] == "@TransactionTimestamp");
+            Assert.That(capturedSqlParameterTypes.Count == 2);
+            Assert.That(capturedSqlParameterTypes[0] == SqlDbType.Structured);
+            Assert.That(capturedSqlParameterTypes[1] == SqlDbType.DateTime2);
+            Assert.That(capturedSqlParameterValues.Count == 2);
+            Assert.That(capturedSqlParameterValues[0].GetType().IsAssignableTo(typeof(DataTable)));
+            Assert.That(capturedSqlParameterValues[1].GetType().IsAssignableTo(typeof(DateTime)));
+            // TODO: below doesn't work as rows are cleared() at the end of Persist() method
+            //   Possibly need to put each of the rows into a new capture structure
+            Assert.That((String)((DataTable)capturedSqlParameterValues[0]).Rows[0]["GridItemData1"] == testTag);
+            Assert.That((DateTime)capturedSqlParameterValues[1] == testTransactionTimestamp);
         }
 
         #region Nested Classes
