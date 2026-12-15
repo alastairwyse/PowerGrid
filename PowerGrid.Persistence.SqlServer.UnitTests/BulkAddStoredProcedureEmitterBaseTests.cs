@@ -80,6 +80,7 @@ namespace PowerGrid.Persistence.SqlServer.UnitTests
             List<String> capturedSqlParameterNames = new();
             List<SqlDbType> capturedSqlParameterTypes = new();
             List<Object> capturedSqlParameterValues = new();
+            List<List<DataRow>> capturedDataRowSqlParameterValues = new();
             testStockPriceBulkAddEmitter.Emit(gridItem1);
             testStockPriceBulkAddEmitter.Emit(gridItem2);
             testStockPriceBulkAddEmitter.Emit(gridItem3);
@@ -90,7 +91,22 @@ namespace PowerGrid.Persistence.SqlServer.UnitTests
                 Arg.Any<SqlCommand>(),
                 Arg.Do<String>(parameterName => capturedSqlParameterNames.Add(parameterName)),
                 Arg.Do<SqlDbType>(parameterType => capturedSqlParameterTypes.Add(parameterType)),
-                Arg.Do<Object>(parameterValue => capturedSqlParameterValues.Add(parameterValue))
+                Arg.Do<Object>(parameterValue =>
+                {
+                    if (parameterValue is DataTable)
+                    {
+                        List<DataRow> capturedRows = new();
+                        foreach (DataRow currentDataRow in ((DataTable)parameterValue).Rows)
+                        {
+                            capturedRows.Add(currentDataRow);
+                        }
+                        capturedDataRowSqlParameterValues.Add(capturedRows);
+                    }
+                    else
+                    {
+                        capturedSqlParameterValues.Add(parameterValue);
+                    }
+                })
             );
 
             testStockPriceBulkAddEmitter.Flush();
@@ -109,13 +125,13 @@ namespace PowerGrid.Persistence.SqlServer.UnitTests
             Assert.That(capturedSqlParameterTypes.Count == 2);
             Assert.That(capturedSqlParameterTypes[0] == SqlDbType.Structured);
             Assert.That(capturedSqlParameterTypes[1] == SqlDbType.DateTime2);
-            Assert.That(capturedSqlParameterValues.Count == 2);
-            Assert.That(capturedSqlParameterValues[0].GetType().IsAssignableTo(typeof(DataTable)));
-            Assert.That(capturedSqlParameterValues[1].GetType().IsAssignableTo(typeof(DateTime)));
-            // TODO: below doesn't work as rows are cleared() at the end of Persist() method
-            //   Possibly need to put each of the rows into a new capture structure
-            Assert.That((String)((DataTable)capturedSqlParameterValues[0]).Rows[0]["GridItemData1"] == testTag);
-            Assert.That((DateTime)capturedSqlParameterValues[1] == testTransactionTimestamp);
+            Assert.That(capturedSqlParameterValues.Count == 1);
+            Assert.That(capturedSqlParameterValues[0] is DateTime);
+            Assert.That((DateTime)capturedSqlParameterValues[0] == testTransactionTimestamp);
+            Assert.That(capturedDataRowSqlParameterValues.Count == 1);
+            Assert.That(capturedDataRowSqlParameterValues[0][0][0] is String);
+            Assert.That((String)capturedDataRowSqlParameterValues[0][0][0] == testTag);
+
         }
 
         #region Nested Classes
