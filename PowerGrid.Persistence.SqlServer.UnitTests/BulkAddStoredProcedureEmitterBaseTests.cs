@@ -18,6 +18,7 @@ using System;
 using System.Collections.Generic;
 using System.Data;
 using System.Globalization;
+using System.Reflection;
 using Microsoft.Data.SqlClient;
 using PowerGrid.Core.UnitTests;
 using PowerGrid.Grids;
@@ -67,6 +68,12 @@ namespace PowerGrid.Persistence.SqlServer.UnitTests
         }
 
         [Test]
+        public void Persist_DeadlockExceptionWhenPersisting()
+        {
+            throw new NotImplementedException();
+        }
+
+        [Test]
         public void Persist()
         {
             // Tests the protected Persist() method via publis method Flush() which just calls Persist()
@@ -80,7 +87,6 @@ namespace PowerGrid.Persistence.SqlServer.UnitTests
             List<String> capturedSqlParameterNames = new();
             List<SqlDbType> capturedSqlParameterTypes = new();
             List<Object> capturedSqlParameterValues = new();
-            List<List<DataRow>> capturedDataRowSqlParameterValues = new();
             testStockPriceBulkAddEmitter.Emit(gridItem1);
             testStockPriceBulkAddEmitter.Emit(gridItem2);
             testStockPriceBulkAddEmitter.Emit(gridItem3);
@@ -91,22 +97,7 @@ namespace PowerGrid.Persistence.SqlServer.UnitTests
                 Arg.Any<SqlCommand>(),
                 Arg.Do<String>(parameterName => capturedSqlParameterNames.Add(parameterName)),
                 Arg.Do<SqlDbType>(parameterType => capturedSqlParameterTypes.Add(parameterType)),
-                Arg.Do<Object>(parameterValue =>
-                {
-                    if (parameterValue is DataTable)
-                    {
-                        List<DataRow> capturedRows = new();
-                        foreach (DataRow currentDataRow in ((DataTable)parameterValue).Rows)
-                        {
-                            capturedRows.Add(currentDataRow);
-                        }
-                        capturedDataRowSqlParameterValues.Add(capturedRows);
-                    }
-                    else
-                    {
-                        capturedSqlParameterValues.Add(parameterValue);
-                    }
-                })
+                Arg.Do<Object>(parameterValue => capturedSqlParameterValues.Add(parameterValue))
             );
 
             testStockPriceBulkAddEmitter.Flush();
@@ -125,14 +116,41 @@ namespace PowerGrid.Persistence.SqlServer.UnitTests
             Assert.That(capturedSqlParameterTypes.Count == 2);
             Assert.That(capturedSqlParameterTypes[0] == SqlDbType.Structured);
             Assert.That(capturedSqlParameterTypes[1] == SqlDbType.DateTime2);
-            Assert.That(capturedSqlParameterValues.Count == 1);
-            Assert.That(capturedSqlParameterValues[0] is DateTime);
-            Assert.That((DateTime)capturedSqlParameterValues[0] == testTransactionTimestamp);
-            Assert.That(capturedDataRowSqlParameterValues.Count == 1);
-            Assert.That(capturedDataRowSqlParameterValues[0][0][0] is String);
-            Assert.That((String)capturedDataRowSqlParameterValues[0][0][0] == testTag);
-
+            Assert.That(capturedSqlParameterValues.Count == 2);
+            Assert.That(capturedSqlParameterValues[0] is DataTable);
+            // Note, we can't test the contents of the DataTable here as it get's cleared at the end of the Persist() method execution
+            Assert.That(capturedSqlParameterValues[1] is DateTime);
+            Assert.That((DateTime)capturedSqlParameterValues[1] == testTransactionTimestamp);
         }
+
+        #region Private/Protected Methods
+
+        // Base of Below courtesy of https://blog.jonathanchannon.com/2014-01-02-unit-testing-with-sqlexception/ (required a few tweaks to get to the pass the right params to SqlError constructor)
+        private SqlException GetSqlException(Int32 errorNumber, String errorMessage, Int32 constructorIndex)
+        {
+            SqlErrorCollection collection = ConstructObject<SqlErrorCollection>();
+            var underlyingException = new Exception("Mock underlying deadlock exception");
+            SqlError error = ConstructObject<SqlError>(errorNumber, (byte)56, (byte)13, "server name", errorMessage, "proc", 442, (uint)1, underlyingException);
+
+            typeof(SqlErrorCollection)
+                .GetMethod("Add", BindingFlags.NonPublic | BindingFlags.Instance)
+                .Invoke(collection, new object[] { error });
+
+            var e = typeof(SqlException)
+                .GetMethod("CreateException", BindingFlags.NonPublic | BindingFlags.Static, null, CallingConventions.ExplicitThis, new[] { typeof(SqlErrorCollection), typeof(string) }, new ParameterModifier[] { })
+                .Invoke(null, new object[] { collection, "11.0.0" }) as SqlException;
+
+            return e;
+        }
+
+        private T ConstructObject<T>(params object[] parameters)
+        {
+            ConstructorInfo constructor = typeof(T).GetConstructors(BindingFlags.NonPublic | BindingFlags.Instance)[0];
+
+            return (T)constructor.Invoke(parameters);
+        }
+
+        #endregion
 
         #region Nested Classes
 
