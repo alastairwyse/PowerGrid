@@ -19,6 +19,7 @@ using System.Collections.Generic;
 using System.Net.Mime;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
+using PowerGrid.Grids;
 using PowerGrid.Hosting.Rest.Models.DataTransferObjects;
 using PowerGrid.Hosting.Rest.Models.DataTransferObjects.WeatherForecast;
 using PowerGrid.Persistence;
@@ -43,7 +44,11 @@ namespace PowerGrid.Hosting.Rest.Controllers
         /// <summary>
         /// Initialises a new instance of the PowerGrid.Hosting.Rest.Controllers.WeatherForecastController class.
         /// </summary>
-        public WeatherForecastController(IPersistenceConcurrencyManager concurrencyManager, WeatherForecastPersister weatherForecastPersister)
+        public WeatherForecastController
+        (
+            IPersistenceConcurrencyManager concurrencyManager,
+            PersisterCommonBase<WeatherForecast, GridCommonKeyProperties, Grids.WeatherForecastGridOuterKeyProperties, WeatherForecastGridItem, WeatherForecastGridItemPTO> weatherForecastPersister
+        )
         {
             persisterHost = new(concurrencyManager, weatherForecastPersister);
         }
@@ -112,7 +117,7 @@ namespace PowerGrid.Hosting.Rest.Controllers
             IEnumerable<WeatherForecastGridItemPTO> gridItems = persisterHost.GetGrid(weatherForecastGridOuterKeyProperties, parsedVersion);
             OutputWeatherForecastGrid returnGrid = new()
             {
-                WeatherForecastGridOuterKeyProperties = new WeatherForecastGridOuterKeyProperties()
+                WeatherForecastGridOuterKeyProperties = new Models.DataTransferObjects.WeatherForecast.WeatherForecastGridOuterKeyProperties()
                 {
                     Tag = decodedTag,
                     Date = parsedDate,

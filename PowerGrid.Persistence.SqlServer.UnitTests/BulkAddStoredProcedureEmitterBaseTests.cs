@@ -54,6 +54,7 @@ namespace PowerGrid.Persistence.SqlServer.UnitTests
             mockSqlTransactionShim = Substitute.For<ISqlTransactionShim>();
             mockSqlCommandShim = Substitute.For<ISqlCommandShim>();
             testSqlRetryLogicOption = new SqlRetryLogicOption();
+            testSqlRetryLogicOption.NumberOfTries = 3;
             connectionRetryActionInvocationParameters = new List<SqlRetryingEventArgs>();
             connectionRetryAction = (Object sender, SqlRetryingEventArgs eventArgs) => { connectionRetryActionInvocationParameters.Add(eventArgs); };
             mockMetricLogger = Substitute.For<IMetricLogger>();
@@ -64,13 +65,66 @@ namespace PowerGrid.Persistence.SqlServer.UnitTests
         [Test]
         public void Persist_ExceptionWhenPersisting()
         {
-            throw new NotImplementedException();
+            const String testTag = "Market";
+            const String testDataSource = "Refinitiv";
+            DateOnly testDate = testUtilities.CreateDateOnlyFromString("2026-12-11");
+            StockPriceGridItem gridItem = new(testTag, testDataSource, testDate, "Hitachi", 5593);
+            List<String> capturedSqlParameterNames = new();
+            List<SqlDbType> capturedSqlParameterTypes = new();
+            List<Object> capturedSqlParameterValues = new();
+            testStockPriceBulkAddEmitter.Emit(gridItem);
+            Guid testBeginId = Guid.Parse("e3e11c5a-5d54-4f3d-b4ea-de9e46c54627");
+            mockMetricLogger.Begin(Arg.Any<GridItemsBulkInsertTime>()).Returns(testBeginId);
+            mockSqlCommandShim.AddParameter
+            (
+                Arg.Any<SqlCommand>(),
+                Arg.Do<String>(parameterName => capturedSqlParameterNames.Add(parameterName)),
+                Arg.Do<SqlDbType>(parameterType => capturedSqlParameterTypes.Add(parameterType)),
+                Arg.Do<Object>(parameterValue => capturedSqlParameterValues.Add(parameterValue))
+            );
+            SqlException mockSqlException = GetSqlException(2812, "Could not find stored procedure 'BulkInsertStockPricesx'.");
+            mockSqlCommandShim.When((shim) => shim.ExecuteNonQuery(Arg.Any<SqlCommand>())).Do((callInfo) => throw mockSqlException);
+
+            var e = Assert.Throws<SqlException>(delegate
+            {
+                testStockPriceBulkAddEmitter.Flush();
+            });
+
+            mockSqlCommandShim.Received(1).ExecuteNonQuery(Arg.Any<SqlCommand>());
+            Assert.That(e == mockSqlException);
         }
 
         [Test]
         public void Persist_DeadlockExceptionWhenPersisting()
         {
-            throw new NotImplementedException();
+            const String testTag = "Market";
+            const String testDataSource = "Refinitiv";
+            DateOnly testDate = testUtilities.CreateDateOnlyFromString("2026-12-11");
+            StockPriceGridItem gridItem = new(testTag, testDataSource, testDate, "Hitachi", 5593);
+            List<String> capturedSqlParameterNames = new();
+            List<SqlDbType> capturedSqlParameterTypes = new();
+            List<Object> capturedSqlParameterValues = new();
+            testStockPriceBulkAddEmitter.Emit(gridItem);
+            Guid testBeginId = Guid.Parse("e3e11c5a-5d54-4f3d-b4ea-de9e46c54627");
+            mockMetricLogger.Begin(Arg.Any<GridItemsBulkInsertTime>()).Returns(testBeginId);
+            mockSqlCommandShim.AddParameter
+            (
+                Arg.Any<SqlCommand>(),
+                Arg.Do<String>(parameterName => capturedSqlParameterNames.Add(parameterName)),
+                Arg.Do<SqlDbType>(parameterType => capturedSqlParameterTypes.Add(parameterType)),
+                Arg.Do<Object>(parameterValue => capturedSqlParameterValues.Add(parameterValue))
+            );
+            SqlException mockSqlException = GetSqlException(1205, "Transaction (Process ID 123) was deadlocked on lock resources with another process and has been chosen as the deadlock victim. Rerun the transaction.");
+            mockSqlCommandShim.When((shim) => shim.ExecuteNonQuery(Arg.Any<SqlCommand>())).Do((callInfo) => throw mockSqlException);
+
+            var e = Assert.Throws<AggregateException>(delegate
+            {
+                testStockPriceBulkAddEmitter.Flush();
+            });
+
+            mockSqlCommandShim.Received(3).ExecuteNonQuery(Arg.Any<SqlCommand>());
+            Assert.That(e.Message, Does.StartWith($"The number of deadlock retries has exceeded the maximum of 3 attempt(s)."));
+            Assert.That(e.InnerException == mockSqlException);
         }
 
         [Test]
@@ -126,11 +180,11 @@ namespace PowerGrid.Persistence.SqlServer.UnitTests
         #region Private/Protected Methods
 
         // Base of Below courtesy of https://blog.jonathanchannon.com/2014-01-02-unit-testing-with-sqlexception/ (required a few tweaks to get to the pass the right params to SqlError constructor)
-        private SqlException GetSqlException(Int32 errorNumber, String errorMessage, Int32 constructorIndex)
+        private SqlException GetSqlException(Int32 errorNumber, String errorMessage)
         {
             SqlErrorCollection collection = ConstructObject<SqlErrorCollection>();
-            var underlyingException = new Exception("Mock underlying deadlock exception");
-            SqlError error = ConstructObject<SqlError>(errorNumber, (byte)56, (byte)13, "server name", errorMessage, "proc", 442, (uint)1, underlyingException);
+            var underlyingException = new Exception("Mock underlying exception");
+            SqlError error = ConstructObject<SqlError>(errorNumber, (byte)56, (byte)13, "server name", errorMessage, "proc", 442, 1, underlyingException);
 
             typeof(SqlErrorCollection)
                 .GetMethod("Add", BindingFlags.NonPublic | BindingFlags.Instance)
