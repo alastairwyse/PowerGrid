@@ -24,6 +24,7 @@ A prototype for a system persisting grids of data to a database, with advanced s
 * Add overridden metrics for WeatherForecast persister
 * Use new .NET Lock class (https://learn.microsoft.com/en-us/dotnet/api/system.threading.lock?view=net-10.0&viewFallbackFrom=net-8.0) if implementing in .NET 9.0+
 * Validator and ordering 'chain' in StockPricePersister... would be easier to read if creating extension methods in LINQ style.  Find a way to do this, but limit the scope (don't let it be global)... maybe by adding a T type constraint to be be IGridItem, or limiting via defined namespace??
+* Update StockPriceBulkPersisterTests.PersistGrid() grid test to check the actual values of the DataTable(s) passed to insert and delete stored procedures
 
 #### Longer Term TODO
 * Make sure code documentation (XML comments) is consistent re grid items vs entities... ensure 'grid item' terminology is only used to refer to outer key properties.  DOUBLE CHECK ON grid items vs entities... NNED TO MAKE SURE THIS IS CONSISTENT.

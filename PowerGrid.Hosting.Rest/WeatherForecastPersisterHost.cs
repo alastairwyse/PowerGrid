@@ -33,15 +33,18 @@ namespace PowerGrid.Hosting.Rest
         /// <summary>Manages locks to allow concurrent persistence of grids.</summary>
         protected IPersistenceConcurrencyManager concurrencyManager;
         /// <summary>Persister for grids of weather forecasts.</summary>
-        protected WeatherForecastPersister weatherForecastPersister;
-
+        protected PersisterCommonBase<WeatherForecast, GridCommonKeyProperties, Grids.WeatherForecastGridOuterKeyProperties, WeatherForecastGridItem, WeatherForecastGridItemPTO> weatherForecastPersister;
 
         /// <summary>
         /// Initialises a new instance of the PowerGrid.Hosting.Rest.WeatherForecastPersisterHost class.
         /// </summary>
         /// <param name="concurrencyManager">Manages locks to allow concurrent persistence of grids.</param>
         /// <param name="weatherForecastPersister">Persister for grids of weather forecasts.</param>WeatherForecast
-        public WeatherForecastPersisterHost(IPersistenceConcurrencyManager concurrencyManager, WeatherForecastPersister weatherForecastPersister)
+        public WeatherForecastPersisterHost
+        (
+            IPersistenceConcurrencyManager concurrencyManager, 
+            PersisterCommonBase<WeatherForecast, GridCommonKeyProperties, Grids.WeatherForecastGridOuterKeyProperties, WeatherForecastGridItem, WeatherForecastGridItemPTO> weatherForecastPersister
+        )
         {
             this.concurrencyManager = concurrencyManager;
             this.weatherForecastPersister = weatherForecastPersister;
