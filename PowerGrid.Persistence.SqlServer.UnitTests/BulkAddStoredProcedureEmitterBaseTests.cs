@@ -33,32 +33,23 @@ namespace PowerGrid.Persistence.SqlServer.UnitTests
     /// Unit tests for the PowerGrid.Persistence.SqlServer.BulkAddStoredProcedureEmitterBase class.
     /// </summary>
     /// <remarks>As <see cref="BulkAddStoredProcedureEmitterBase{TGridItem}"/> is abstract, tests are performed via an inner derived class.</remarks>
-    public class BulkAddStoredProcedureEmitterBaseTests
+    public class BulkAddStoredProcedureEmitterBaseTests : PersisterTestsBase
     {
-        protected TestUtilities testUtilities;
-        protected ISqlConnectionShim mockSqlConnectionShim;
-        protected ISqlTransactionShim mockSqlTransactionShim;
-        protected ISqlCommandShim mockSqlCommandShim;
         protected SqlRetryLogicOption testSqlRetryLogicOption;
         protected List<SqlRetryingEventArgs> connectionRetryActionInvocationParameters;
         protected EventHandler<SqlRetryingEventArgs> connectionRetryAction;
-        protected IMetricLogger mockMetricLogger;
         protected DateTime testTransactionTimestamp;
         protected StockPriceBulkAddEmitter testStockPriceBulkAddEmitter;
 
         [SetUp]
-        protected virtual void SetUp()
+        protected override void SetUp()
         {
-            testUtilities = new TestUtilities();
-            mockSqlConnectionShim = Substitute.For<ISqlConnectionShim>();
-            mockSqlTransactionShim = Substitute.For<ISqlTransactionShim>();
-            mockSqlCommandShim = Substitute.For<ISqlCommandShim>();
+            base.SetUp();
             testSqlRetryLogicOption = new SqlRetryLogicOption();
             testSqlRetryLogicOption.NumberOfTries = 3;
             connectionRetryActionInvocationParameters = new List<SqlRetryingEventArgs>();
             connectionRetryAction = (Object sender, SqlRetryingEventArgs eventArgs) => { connectionRetryActionInvocationParameters.Add(eventArgs); };
-            mockMetricLogger = Substitute.For<IMetricLogger>();
-            testTransactionTimestamp = testUtilities.CreateDataTimeFromString("2026-12-06 11:49:33.0000000");
+            testTransactionTimestamp = utils.CreateDataTimeFromString("2026-12-06 11:49:33.0000000");
             testStockPriceBulkAddEmitter = new StockPriceBulkAddEmitter(testTransactionTimestamp, 4, mockSqlConnectionShim, mockSqlCommandShim, null, null, testSqlRetryLogicOption, 29, connectionRetryAction, mockMetricLogger);
         }
 
@@ -69,7 +60,7 @@ namespace PowerGrid.Persistence.SqlServer.UnitTests
 
             const String testTag = "Market";
             const String testDataSource = "Refinitiv";
-            DateOnly testDate = testUtilities.CreateDateOnlyFromString("2026-12-11");
+            DateOnly testDate = utils.CreateDateOnlyFromString("2026-12-11");
             StockPriceGridItem gridItem1 = new(testTag, testDataSource, testDate, "Hitachi", 5593);
             StockPriceGridItem gridItem2 = new(testTag, testDataSource, testDate, "Sony", 4091);
             StockPriceGridItem gridItem3 = new(testTag, testDataSource, testDate, "Toyota", 3365);

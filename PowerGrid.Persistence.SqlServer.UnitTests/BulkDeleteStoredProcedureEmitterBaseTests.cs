@@ -32,32 +32,24 @@ namespace PowerGrid.Persistence.SqlServer.UnitTests
     /// Unit tests for the PowerGrid.Persistence.SqlServer.BulkDeleteStoredProcedureEmitterBase class.
     /// </summary>
     /// <remarks>As <see cref="BulkDeleteStoredProcedureEmitterBase{TGridItemPTO}{T}"/> is abstract, tests are performed via an inner derived class.</remarks>
-    public class BulkDeleteStoredProcedureEmitterBaseTests
+    public class BulkDeleteStoredProcedureEmitterBaseTests : PersisterTestsBase
     {
-        protected TestUtilities testUtilities;
-        protected ISqlConnectionShim mockSqlConnectionShim;
-        protected ISqlTransactionShim mockSqlTransactionShim;
-        protected ISqlCommandShim mockSqlCommandShim;
         protected SqlRetryLogicOption testSqlRetryLogicOption;
         protected List<SqlRetryingEventArgs> connectionRetryActionInvocationParameters;
         protected EventHandler<SqlRetryingEventArgs> connectionRetryAction;
-        protected IMetricLogger mockMetricLogger;
         protected DateTime testTransactionTimestamp;
         protected StockPriceBulkDeleteEmitter testStockPriceBulkDeleteEmitter;
 
         [SetUp]
-        protected virtual void SetUp()
+        protected override void SetUp()
         {
-            testUtilities = new TestUtilities();
-            mockSqlConnectionShim = Substitute.For<ISqlConnectionShim>();
-            mockSqlTransactionShim = Substitute.For<ISqlTransactionShim>();
-            mockSqlCommandShim = Substitute.For<ISqlCommandShim>();
+            base.SetUp();
             testSqlRetryLogicOption = new SqlRetryLogicOption();
             testSqlRetryLogicOption.NumberOfTries = 3;
             connectionRetryActionInvocationParameters = new List<SqlRetryingEventArgs>();
             connectionRetryAction = (Object sender, SqlRetryingEventArgs eventArgs) => { connectionRetryActionInvocationParameters.Add(eventArgs); };
             mockMetricLogger = Substitute.For<IMetricLogger>();
-            testTransactionTimestamp = testUtilities.CreateDataTimeFromString("2026-12-19 20:08:34.0000000");
+            testTransactionTimestamp = utils.CreateDataTimeFromString("2026-12-19 20:08:34.0000000");
             testStockPriceBulkDeleteEmitter = new StockPriceBulkDeleteEmitter(testTransactionTimestamp, 4, mockSqlConnectionShim, mockSqlCommandShim, null, null, testSqlRetryLogicOption, 29, connectionRetryAction, mockMetricLogger);
         }
 
@@ -68,10 +60,10 @@ namespace PowerGrid.Persistence.SqlServer.UnitTests
 
             const String testTag = "Market";
             const String testDataSource = "Refinitiv";
-            DateOnly testDate = testUtilities.CreateDateOnlyFromString("2026-12-11");
-            StockPriceGridItemPTO gridItem1 = new(1, testTag, testDataSource, testDate, "Hitachi", 5593, testUtilities.CreateDataTimeFromString("2026-12-18 09:02:00.0000000"), testUtilities.CreateDataTimeFromString("9999-12-31 23:59:59.9999999"));
-            StockPriceGridItemPTO gridItem2 = new(2, testTag, testDataSource, testDate, "Sony", 4091, testUtilities.CreateDataTimeFromString("2026-12-18 09:02:00.0000000"), testUtilities.CreateDataTimeFromString("9999-12-31 23:59:59.9999999"));
-            StockPriceGridItemPTO gridItem3 = new(3, testTag, testDataSource, testDate, "Toyota", 3365, testUtilities.CreateDataTimeFromString("2026-12-18 09:02:00.0000000"), testUtilities.CreateDataTimeFromString("9999-12-31 23:59:59.9999999"));
+            DateOnly testDate = utils.CreateDateOnlyFromString("2026-12-11");
+            StockPriceGridItemPTO gridItem1 = new(1, testTag, testDataSource, testDate, "Hitachi", 5593, utils.CreateDataTimeFromString("2026-12-18 09:02:00.0000000"), utils.CreateDataTimeFromString("9999-12-31 23:59:59.9999999"));
+            StockPriceGridItemPTO gridItem2 = new(2, testTag, testDataSource, testDate, "Sony", 4091, utils.CreateDataTimeFromString("2026-12-18 09:02:00.0000000"), utils.CreateDataTimeFromString("9999-12-31 23:59:59.9999999"));
+            StockPriceGridItemPTO gridItem3 = new(3, testTag, testDataSource, testDate, "Toyota", 3365, utils.CreateDataTimeFromString("2026-12-18 09:02:00.0000000"), utils.CreateDataTimeFromString("9999-12-31 23:59:59.9999999"));
             List<String> capturedSqlParameterNames = new();
             List<SqlDbType> capturedSqlParameterTypes = new();
             List<Object> capturedSqlParameterValues = new();

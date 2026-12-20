@@ -8,10 +8,6 @@ A prototype for a system persisting grids of data to a database, with advanced s
 * All data available via CRUD methods in a REST API
 * Simple UI allowing complete CRUD operations on grids (and data points within grids)
 
-#### Class Hierarchy Refactoring
-* Add metrics to BulkAddEmitter and BulkDeleteEmitter and make these overiddable too
-* Add metrics generally to BulkPersister
-
 #### Immediate TODO
 * BulkPersistenceStoredProcedureEmitterBase should have unit tests for deadlock retry (as should main persister if it doesn't have those tests already)
   * Remove commented properties in PersisterTestsBase is not required (or if not accessible / usable in tests)
