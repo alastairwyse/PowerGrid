@@ -9,8 +9,6 @@ A prototype for a system persisting grids of data to a database, with advanced s
 * Simple UI allowing complete CRUD operations on grids (and data points within grids)
 
 #### Immediate TODO
-* BulkPersistenceStoredProcedureEmitterBase should have unit tests for deadlock retry (as should main persister if it doesn't have those tests already)
-  * Remove commented properties in PersisterTestsBase is not required (or if not accessible / usable in tests)
 * 'DeleteFirst' option for Persist() method
 * Move StockPrices and WeatherForecasts in *.Samples namespaces (can be moved to separate github project later)
 * PowerGrid.Persistence.SqlServer namespace tests should redefine stock prices persisters as a method to test abstract classes
@@ -24,16 +22,8 @@ A prototype for a system persisting grids of data to a database, with advanced s
 
 #### Longer Term TODO
 * Make sure code documentation (XML comments) is consistent re grid items vs entities... ensure 'grid item' terminology is only used to refer to outer key properties.  DOUBLE CHECK ON grid items vs entities... NNED TO MAKE SURE THIS IS CONSISTENT.
-* Need SQL Create and Drop template file containing the columns that are depended on by PowerGrid.Persistence.SqlServer.PersisterBase
-  * Grid tables need to have id and transfrom/to colums in template
-* 2x grid params.. upsert only + full sync
-* Have an option to 'delete' (via setting TransactionTo) all current rows, before doing the compare... then it basically will insert everything new every time, and performance becomes similar to a straight insert/overwrite with no compare (since comparer will retrieve 0 existing rows).  2026-10-16 - All the pieces are there to do this now, but would have to put the delete all and persist calls into a single transaction.
 * Include validation filters which reject datasources etc which don't match a known whitelist... alternative to lookup tables and foreign key constraints (implement as some extension to base?)
 * Do deadlock testing (hammer test instance with concurrent reads and writes)
-* Add parameter to StockPricePersister.PersistGrid() method to specify comparison type i.e. likely...
-  * Full compare
-  * Add/update only
-  * Delete only (is this possible? since we delete the things that are not in the set?)
 * Need to make a note in doco to ensure that DB sorting matches .NET sorting, or that filters are in place to only allow characters that will sort the same.  Latin1_General_BIN2 supposed to match C# StringComparison.Ordinal
 * Interactions with SqlCommand should move to equivalent *Async() methods and bubble up to expose public StockPricePersister methods as async.  Also consider making GridComparer accept 2x IAsyncEnumerable inputs aswell.
   * Will need to check that LINQ methods like Order() are available for IAsyncEnumerable.
