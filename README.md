@@ -19,6 +19,11 @@ A prototype for a system persisting grids of data to a database, with advanced s
 * Use new .NET Lock class (https://learn.microsoft.com/en-us/dotnet/api/system.threading.lock?view=net-10.0&viewFallbackFrom=net-8.0) if implementing in .NET 9.0+
 * Validator and ordering 'chain' in StockPricePersister... would be easier to read if creating extension methods in LINQ style.  Find a way to do this, but limit the scope (don't let it be global)... maybe by adding a T type constraint to be be IGridItem, or limiting via defined namespace??
 * Update StockPriceBulkPersisterTests.PersistGrid() grid test to check the actual values of the DataTable(s) passed to insert and delete stored procedures
+* Document PersistGrid() 'persistComparisonStrategy' and 'deleteExistingItems' parameters
+  * Setting 'deleteExistingItems' basically negates the end effect of 'persistComparisonStrategy'... you end up with same result as 'persistComparisonStrategy' = Syncronise and 'deleteExistingItems' = false.  There are performance implications though.
+  * 'deleteExistingItems' = true is faster if most points in the dataset change.  It effective removes the comparison functionality and reduces to a standard/non-temporal database, with the only added overhead of the update statement to soft-delete everything.
+  * Show evidence with a count of the numer of rows updated in each of the 4x possibly values of the params (or maybe 2).  Use datasets with 90, 75, 50, 25, and 10% of change.  Compare timing for overall PersistGrid(), plus counts of rows updated/inserted.
+  * Also consider including bulk vs non-bulk in that... OR perhaps leave for a separate metric so it doesn't muddy/dilute the analysis of 'deleteExistingItems' param.
 
 #### Longer Term TODO
 * Make sure code documentation (XML comments) is consistent re grid items vs entities... ensure 'grid item' terminology is only used to refer to outer key properties.  DOUBLE CHECK ON grid items vs entities... NNED TO MAKE SURE THIS IS CONSISTENT.
