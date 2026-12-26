@@ -345,7 +345,9 @@ namespace PowerGrid.Persistence.SqlServer
                 using (SqlTransaction transaction = sqlConnectionShim.BeginTransaction(connection))
                 {
                     DateTime deleteTimestamp = dateTimeProvider.UtcNow();
-                    SoftDeleteLatestGrid(gridOuterKeyProperties, deleteTimestamp, connection, command, transaction); 
+                    SoftDeleteLatestGrid(gridOuterKeyProperties, deleteTimestamp, connection, command, transaction);
+                    sqlTransactionShim.Commit(transaction);
+                    sqlConnectionShim.Close(connection);
                 }
             }
         }
@@ -830,11 +832,10 @@ namespace PowerGrid.Persistence.SqlServer
                 sqlCommandShim.AddParameter(command, currentDateTimeParameterName, SqlDbType.NVarChar, deleteTimestamp.ToString(transactSql126DateStyle));
                 sqlCommandShim.AddParameter(command, deleteDateTimeParameterName, SqlDbType.NVarChar, deleteTimestamp.AddTicks(-1).ToString(transactSql126DateStyle));
                 ExecuteNonQueryWithDeadlockRetry(connection, transaction, command);
-                sqlTransactionShim.Commit(transaction);
-                sqlConnectionShim.Close(connection);
             }
             catch (Exception e)
             {
+                // TODO 2026-12-27: Rollback should be moved out of here and to caller class
                 sqlTransactionShim.Rollback(transaction);
                 metricLogger.CancelBegin(beginId, LatestGridSoftDeleteTimeMetric);
                 throw new Exception($"Failed to delete latest grid items for {gridOuterKeyProperties.ToString()} in SQL Server.", e);

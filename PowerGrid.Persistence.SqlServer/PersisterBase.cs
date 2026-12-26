@@ -116,7 +116,13 @@ namespace PowerGrid.Persistence.SqlServer
         }
 
         /// <inheritdoc/>
-        public override (Int32 Version, GridComparisonStatistics GridComparisonStatistics) PersistGrid(TOuterKeyProperties gridOuterKeyProperties, IList<TEntity> items, PersistComparisonStrategy persistComparisonStrategy = PersistComparisonStrategy.Syncronise)
+        public override (Int32 Version, GridComparisonStatistics GridComparisonStatistics) PersistGrid
+        (
+            TOuterKeyProperties gridOuterKeyProperties, 
+            IList<TEntity> items, 
+            PersistComparisonStrategy persistComparisonStrategy = PersistComparisonStrategy.Syncronise,
+            Boolean deleteExistingItems = false
+        )
         {
             if (items.Count == 0)
                 throw new ArgumentException($"Parameter '{nameof(items)}' contained no items.", nameof(items));
@@ -191,6 +197,14 @@ namespace PowerGrid.Persistence.SqlServer
                     Guid beginId = metricLogger.Begin(new GridPersistTime());
                     try
                     {
+                        if (deleteExistingItems == true)
+                        {
+                            using (var command = new SqlCommand())
+                            {
+                                PrepareCommand(writeConnection, transaction, command);
+                                SoftDeleteLatestGrid(gridOuterKeyProperties, transactionTimestamp, writeConnection, command, transaction);
+                            }  
+                        }
                         sqlConnectionShim.Open(readConnection);
                         IEnumerable<TGridItemPTO> existingGridContents;
                         try

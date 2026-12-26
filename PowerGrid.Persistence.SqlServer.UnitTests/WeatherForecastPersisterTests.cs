@@ -360,6 +360,12 @@ namespace PowerGrid.Persistence.SqlServer.UnitTests
         }
 
         [Test]
+        public void PersistGrid_DeleteExistingItemsTrue()
+        {
+            throw new NotImplementedException();
+        }
+
+        [Test]
         public void GetGrid_VersionParameterLessThan1()
         {
             const String testTag = "www.weatheronline.co.uk";
