@@ -24,6 +24,7 @@ A prototype for a system persisting grids of data to a database, with advanced s
   * 'deleteExistingItems' = true is faster if most points in the dataset change.  It effective removes the comparison functionality and reduces to a standard/non-temporal database, with the only added overhead of the update statement to soft-delete everything.
   * Show evidence with a count of the numer of rows updated in each of the 4x possibly values of the params (or maybe 2).  Use datasets with 90, 75, 50, 25, and 10% of change.  Compare timing for overall PersistGrid(), plus counts of rows updated/inserted.
   * Also consider including bulk vs non-bulk in that... OR perhaps leave for a separate metric so it doesn't muddy/dilute the analysis of 'deleteExistingItems' param.
+* Resolve TODO comment in IGridPersister, and review remarks comment on PersistGrid() method... check understandability.
 
 #### Longer Term TODO
 * Make sure code documentation (XML comments) is consistent re grid items vs entities... ensure 'grid item' terminology is only used to refer to outer key properties.  DOUBLE CHECK ON grid items vs entities... NNED TO MAKE SURE THIS IS CONSISTENT.

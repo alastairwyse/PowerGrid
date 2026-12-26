@@ -39,7 +39,7 @@ namespace PowerGrid.Persistence
         //   In the future might want to add more granular methods... e.g. just to upsert a collection of grid items, or to delete a collection of grid items.
         //   How to get a grid?  Parameters could be different depending on grid item.
         //   Also need methods to get grid details... should that be a aeparate iterface?
-        // TODO: Get methods will return PTO type (if/shen defined)
+        // TODO: Get methods will return PTO type (ifwshen defined)
 
         /// <summary>
         /// Writes the specified grid to persistent storage.
@@ -51,14 +51,14 @@ namespace PowerGrid.Persistence
         /// <returns>A tuple containing: the version number of the written grid, and statistics containing counts of the items persisted.</returns>
         /// <remarks>
         ///   <para>Any existing grid items which are deleted or updated as a result of this method call are 'soft' deleted by end-dating the item's period of validity in the <see href="https://en.wikipedia.org/wiki/Temporal_database">temporal model</see>.</para>
-        ///   <para>Setting <paramref name="persistComparisonStrategy"/> to <see cref="PersistComparisonStrategy.Syncronise"/> and <paramref name="deleteExistingItems"/> to ** TODO: ** Go through exact effect of 4x combinations of parameters here.</para>
+        ///   <para>Setting the <paramref name="deleteExistingItems"/> parameter to 'true' effectively negates the function of the <paramref name="persistComparisonStrategy"/> parameter, always resulting with a result equivalent to setting <paramref name="persistComparisonStrategy"/> to <see cref="PersistComparisonStrategy.Syncronise"/>, but with implications for storage size and performance.  Setting <paramref name="deleteExistingItems"/> to 'true' should be used in cases where the majority of the items in a grid change as compared to the existing grid on each call to Persist(), and results in improved performance in such cases.</para>
         /// </remarks>
         public (Int32 Version, GridComparisonStatistics GridComparisonStatistics) PersistGrid
         (
             TOuterKeyProperties gridOuterKeyProperties, 
             IList<TEntity> items, 
             PersistComparisonStrategy persistComparisonStrategy = PersistComparisonStrategy.Syncronise, 
-            Boolean deleteExistingItems
+            Boolean deleteExistingItems = false
         );
 
         /// <summary>
