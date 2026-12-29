@@ -62,7 +62,7 @@ namespace PowerGrid.Persistence.SqlServer.UnitTests
         #region Private/Protected Methods
 
         // Base of Below courtesy of https://blog.jonathanchannon.com/2014-01-02-unit-testing-with-sqlexception/ (required a few tweaks to get to the pass the right params to SqlError constructor)
-        protected SqlException GetSqlException(Int32 errorNumber, String errorMessage, Int32 constructorIndex)
+        protected SqlException GetSqlException(Int32 errorNumber, String errorMessage)
         {
             SqlErrorCollection collection = ConstructObject<SqlErrorCollection>();
             var underlyingException = new Exception("Mock underlying deadlock exception");

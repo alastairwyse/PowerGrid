@@ -92,35 +92,6 @@ namespace PowerGrid.Persistence.SqlServer.UnitTests
             Assert.That(e.InnerException == mockSqlException);
         }
 
-        #region Private/Protected Methods
-
-        // Base of Below courtesy of https://blog.jonathanchannon.com/2014-01-02-unit-testing-with-sqlexception/ (required a few tweaks to get to the pass the right params to SqlError constructor)
-        private SqlException GetSqlException(Int32 errorNumber, String errorMessage)
-        {
-            SqlErrorCollection collection = ConstructObject<SqlErrorCollection>();
-            var underlyingException = new Exception("Mock underlying exception");
-            SqlError error = ConstructObject<SqlError>(errorNumber, (byte)56, (byte)13, "server name", errorMessage, "proc", 442, 1, underlyingException);
-
-            typeof(SqlErrorCollection)
-                .GetMethod("Add", BindingFlags.NonPublic | BindingFlags.Instance)
-                .Invoke(collection, new object[] { error });
-
-            var e = typeof(SqlException)
-                .GetMethod("CreateException", BindingFlags.NonPublic | BindingFlags.Static, null, CallingConventions.ExplicitThis, new[] { typeof(SqlErrorCollection), typeof(string) }, new ParameterModifier[] { })
-                .Invoke(null, new object[] { collection, "11.0.0" }) as SqlException;
-
-            return e;
-        }
-
-        private T ConstructObject<T>(params object[] parameters)
-        {
-            ConstructorInfo constructor = typeof(T).GetConstructors(BindingFlags.NonPublic | BindingFlags.Instance)[0];
-
-            return (T)constructor.Invoke(parameters);
-        }
-
-        #endregion
-
         #region Nested Classes
 
         protected class StockPriceBulkAddEmitter : BulkAddStoredProcedureEmitterBase<StockPriceGridItem>

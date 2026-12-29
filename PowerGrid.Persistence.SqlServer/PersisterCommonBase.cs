@@ -345,7 +345,23 @@ namespace PowerGrid.Persistence.SqlServer
                 using (SqlTransaction transaction = sqlConnectionShim.BeginTransaction(connection))
                 {
                     DateTime deleteTimestamp = dateTimeProvider.UtcNow();
-                    SoftDeleteLatestGrid(gridOuterKeyProperties, deleteTimestamp, connection, command, transaction);
+                    try
+                    {
+                        SoftDeleteLatestGrid(gridOuterKeyProperties, deleteTimestamp, connection, command, transaction);
+                    }
+                    catch (Exception e)
+                    {
+                        try
+                        {
+                            // As per https://learn.microsoft.com/en-us/dotnet/api/microsoft.data.sqlclient.sqltransaction.rollback?view=sqlclient-dotnet-core-6.1, exception can occur on rollback
+                            sqlTransactionShim.Rollback(transaction);
+                        }
+                        catch (Exception rollbackException)
+                        {
+                            throw new AggregateException($"Failed to rollback transaction after exception soft-deleting latest grid.", rollbackException, e);
+                        }
+                        throw;
+                    }
                     sqlTransactionShim.Commit(transaction);
                     sqlConnectionShim.Close(connection);
                 }
@@ -835,8 +851,6 @@ namespace PowerGrid.Persistence.SqlServer
             }
             catch (Exception e)
             {
-                // TODO 2026-12-27: Rollback should be moved out of here and to caller class
-                sqlTransactionShim.Rollback(transaction);
                 metricLogger.CancelBegin(beginId, LatestGridSoftDeleteTimeMetric);
                 throw new Exception($"Failed to delete latest grid items for {gridOuterKeyProperties.ToString()} in SQL Server.", e);
             }

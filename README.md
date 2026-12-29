@@ -9,7 +9,8 @@ A prototype for a system persisting grids of data to a database, with advanced s
 * Simple UI allowing complete CRUD operations on grids (and data points within grids)
 
 #### Immediate TODO
-* See 'TODO 2026-12-27' comments
+* Commit/Rollback can fail.  Get appropriate try/catch around all rollbacks first (and unit tests)...
+  * Then apply to commitss.
 * 'DeleteFirst' option for Persist() method
 * Move StockPrices and WeatherForecasts in *.Samples namespaces (can be moved to separate github project later)
 * PowerGrid.Persistence.SqlServer namespace tests should redefine stock prices persisters as a method to test abstract classes

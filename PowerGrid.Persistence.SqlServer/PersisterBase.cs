@@ -222,17 +222,7 @@ namespace PowerGrid.Persistence.SqlServer
                             }
                             catch (Exception e)
                             {
-                                Exception compareException = new($"Failed to compare new {GridItemEntityName} grid to existing grid in SQL Server for {gridOuterKeyProperties.ToString()}, and transaction time '{transactionTimestamp.ToString(transactSql126DateStyle)}'.", e);
-                                try
-                                {
-                                    // As per https://learn.microsoft.com/en-us/dotnet/api/microsoft.data.sqlclient.sqltransaction.rollback?view=sqlclient-dotnet-core-6.1, exception can occur on rollback
-                                    sqlTransactionShim.Rollback(transaction);
-                                }
-                                catch (Exception rollbackException)
-                                {
-                                    throw new AggregateException($"Failed to rollback transaction after exception comparing {GridItemEntityName} grid to existing data.", rollbackException, compareException);
-                                }
-                                throw compareException;
+                                throw new Exception($"Failed to compare new {GridItemEntityName} grid to existing grid in SQL Server for {gridOuterKeyProperties.ToString()}, and transaction time '{transactionTimestamp.ToString(transactSql126DateStyle)}'.", e);
                             }
                         }
                         gridVersion = CreateGrid(readConnection, writeConnection, transaction, gridOuterKeyProperties, transactionTimestamp);
@@ -244,7 +234,17 @@ namespace PowerGrid.Persistence.SqlServer
                     catch (Exception e)
                     {
                         metricLogger.CancelBegin(beginId, new GridPersistTime());
-                        throw new Exception("Failed to persist grid to SQL Server.", e);
+                        Exception persistException = new("Failed to persist grid to SQL Server.", e);
+                        try
+                        {
+                            // As per https://learn.microsoft.com/en-us/dotnet/api/microsoft.data.sqlclient.sqltransaction.rollback?view=sqlclient-dotnet-core-6.1, exception can occur on rollback
+                            sqlTransactionShim.Rollback(transaction);
+                        }
+                        catch (Exception rollbackException)
+                        {
+                            throw new AggregateException($"Failed to rollback transaction after exception comparing {GridItemEntityName} grid to existing data.", rollbackException, persistException);
+                        }
+                        throw persistException;
                     }
                     metricLogger.End(beginId, new GridPersistTime());
                     metricLogger.Increment(new GridPersisted());
