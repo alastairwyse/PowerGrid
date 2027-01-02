@@ -456,12 +456,12 @@ namespace PowerGrid.Persistence.SqlServer.UnitTests
         [Test]
         public void PersistGrid_DeleteExistingItemsTrue()
         {
-            Guid testBeginId = Guid.Parse("39753d49-dfab-45cb-bd54-0efb1347660f");
+            Guid testBeginId1 = Guid.Parse("39753d49-dfab-45cb-bd54-0efb1347660f");
+            Guid testBeginId2 = Guid.Parse("92a994a1-bf38-46be-97c0-b9ee729e48d7");
             const String testTag = "Market";
             const String testDataSource = "Bloomberg";
             const String canonCompany = "Canon";
             const String hitachiCompany = "Hitachi";
-            const String sonyCompany = "Sony";
             DateOnly testDate = utils.CreateDateOnlyFromString("2026-05-16");
             StockPriceGridOuterKeyProperties testOuterKeyProperties = new(testTag, testDataSource, testDate);
             DateTime transactionTimeStamp = utils.CreateDataTimeFromString("2026-05-16 16:36:41.0000023");
@@ -470,24 +470,20 @@ namespace PowerGrid.Persistence.SqlServer.UnitTests
                 new StockPrice(canonCompany, 4441),
                 new StockPrice(hitachiCompany, 4732)
             };
-            List<StockPriceGridItemPTO> existingGridItems = new()
-            {
-                new StockPriceGridItemPTO(1L, testTag, testDataSource, testDate, hitachiCompany, 4733, utils.CreateDataTimeFromString("2026-03-02 09:06:09.0000026"), utils.CreateDataTimeFromString("9999-12-31 23:59:59.9999999")),
-                new StockPriceGridItemPTO(2L, testTag, testDataSource, testDate, sonyCompany, 3209, utils.CreateDataTimeFromString("2026-03-02 09:06:09.0000026"), utils.CreateDataTimeFromString("9999-12-31 23:59:59.9999999"))
-            };
-            String expectedDeleteCommandText = @$"
-                UPDATE  StockPrices 
-                SET     TransactionTo = CONVERT(datetime2, @DeleteDateTime, 126)
-                WHERE   Tag = @Tag 
-                  AND   DataSource = @DataSource 
-                  AND   [Date] = CONVERT(date, @Date, 23) 
-                  AND   CONVERT(datetime2, @CurrentDateTime, 126) BETWEEN TransactionFrom AND TransactionTo;";
+            List<StockPriceGridItemPTO> existingGridItems = new();
             String expectedMaxVersionQueryText = @$"
                 SELECT  MAX([Version]) AS MaxVersion 
                 FROM    StockPriceGrids 
                 WHERE   Tag = @Tag 
                   AND   DataSource = @DataSource 
                   AND   [Date] = CONVERT(date, @Date, 23);";
+            String expectedSoftDeleteLatestGridStatementText = @$"
+                UPDATE  StockPrices 
+                SET     TransactionTo = CONVERT(datetime2, @DeleteDateTime, 126)
+                WHERE   Tag = @Tag 
+                  AND   DataSource = @DataSource 
+                  AND   [Date] = CONVERT(date, @Date, 23) 
+                  AND   CONVERT(datetime2, @CurrentDateTime, 126) BETWEEN TransactionFrom AND TransactionTo;";
             String expectedGridInsertStatementText = @$"
                 INSERT 
                 INTO    StockPriceGrids 
@@ -507,7 +503,8 @@ namespace PowerGrid.Persistence.SqlServer.UnitTests
                         );";
             SqlRetryLogicOption sqlRetryLogicOption = new();
             sqlRetryLogicOption.NumberOfTries = 1;
-            mockMetricLogger.Begin(Arg.Any<GridPersistTime>()).Returns(testBeginId);
+            mockMetricLogger.Begin(Arg.Any<GridPersistTime>()).Returns(testBeginId1);
+            mockMetricLogger.Begin(Arg.Any<LatestGridSoftDeleteTime>()).Returns(testBeginId2);
             mockSqlConnectionShim.GetRetryLogicProvider(Arg.Any<SqlConnection>()).Returns<SqlRetryLogicBaseProvider>(SqlConfigurableRetryFactory.CreateFixedRetryProvider(sqlRetryLogicOption));
             mockDateTimeProvider.UtcNow().Returns<DateTime>(transactionTimeStamp);
             mockSqlConnectionShim.BeginTransaction(Arg.Any<SqlConnection>()).Returns<SqlTransaction>((SqlTransaction)null);
@@ -516,53 +513,50 @@ namespace PowerGrid.Persistence.SqlServer.UnitTests
             mockDataReader.Read().Returns
             (
                 // Call to get existing grid contents
-                true, true, false,
+                false,
                 // Call to get existing grid max id
                 true, false
             );
-            mockDataReader["Id"].Returns<Object>(existingGridItems[0].Id, existingGridItems[1].Id);
-            mockDataReader["Tag"].Returns<Object>(testTag);
-            mockDataReader["DataSource"].Returns<Object>(testDataSource);
-            mockDataReader["Date"].Returns<Object>(testDate.ToString(transactSql23DateStyle));
-            mockDataReader["Company"].Returns<Object>(existingGridItems[0].Company, existingGridItems[1].Company);
-            mockDataReader["Price"].Returns<Object>(existingGridItems[0].Price, existingGridItems[1].Price);
-            mockDataReader["TransactionFrom"].Returns<Object>("2026-05-15T09:05:40.0000012");
-            mockDataReader["TransactionTo"].Returns<Object>("9999-12-31T23:59:59.9999999");
             mockDataReader["MaxVersion"].Returns<Object>(1);
 
-            (Int32 resultVersion, GridComparisonStatistics resultStatistics) = testStockPricePersister.PersistGrid(testOuterKeyProperties, testGridItems);
+            (Int32 resultVersion, GridComparisonStatistics resultStatistics) = testStockPricePersister.PersistGrid(testOuterKeyProperties, testGridItems, PersistComparisonStrategy.Syncronise, true);
 
             mockSqlConnectionShim.Received(2).SetRetryLogicProvider(Arg.Any<SqlConnection>(), Arg.Any<SqlRetryLogicBaseProvider>());
             mockSqlConnectionShim.Received(4).GetRetryLogicProvider(Arg.Any<SqlConnection>());
             mockSqlConnectionShim.Received(2).Open(Arg.Any<SqlConnection>());
             mockSqlCommandShim.Received(2).ExecuteReader(Arg.Any<SqlCommand>());
             mockSqlCommandShim.Received(1).SetCommandText(Arg.Any<SqlCommand>(), "SET DEADLOCK_PRIORITY HIGH;");
-            mockSqlCommandShim.Received(9).SetConnection(Arg.Any<SqlCommand>(), Arg.Any<SqlConnection>());
-            mockSqlCommandShim.Received(9).SetCommandTimeout(Arg.Any<SqlCommand>(), 0);
-            mockSqlCommandShim.Received(6).ExecuteNonQuery(Arg.Any<SqlCommand>());
+            mockSqlCommandShim.Received(8).SetConnection(Arg.Any<SqlCommand>(), Arg.Any<SqlConnection>());
+            mockSqlCommandShim.Received(8).SetCommandTimeout(Arg.Any<SqlCommand>(), 0);
+            mockSqlCommandShim.Received(5).ExecuteNonQuery(Arg.Any<SqlCommand>());
             mockSqlConnectionShim.Received(1).BeginTransaction(Arg.Any<SqlConnection>());
-            mockSqlCommandShim.Received(1).SetCommandText(Arg.Any<SqlCommand>(), expectedDeleteCommandText);
             mockSqlCommandShim.Received(6).AddParameter(Arg.Any<SqlCommand>(), "@Tag", SqlDbType.NVarChar, testTag);
             mockSqlCommandShim.Received(6).AddParameter(Arg.Any<SqlCommand>(), "@DataSource", SqlDbType.NVarChar, testDataSource);
             mockSqlCommandShim.Received(6).AddParameter(Arg.Any<SqlCommand>(), "@Date", SqlDbType.NVarChar, testDate.ToString(transactSql23DateStyle));
-            mockSqlCommandShim.Received(2).AddParameter(Arg.Any<SqlCommand>(), "@TransactionTimestamp", SqlDbType.NVarChar, transactionTimeStamp.ToString(transactSql126DateStyle));
+            mockSqlCommandShim.Received(1).AddParameter(Arg.Any<SqlCommand>(), "@TransactionTimestamp", SqlDbType.NVarChar, transactionTimeStamp.ToString(transactSql126DateStyle));
+            mockSqlCommandShim.Received(1).AddParameter(Arg.Any<SqlCommand>(), "@CurrentDateTime", SqlDbType.NVarChar, transactionTimeStamp.ToString(transactSql126DateStyle));
+            mockSqlCommandShim.Received(1).AddParameter(Arg.Any<SqlCommand>(), "@DeleteDateTime", SqlDbType.NVarChar, transactionTimeStamp.AddTicks(-1).ToString(transactSql126DateStyle));
             mockSqlCommandShim.Received(1).SetCommandText(Arg.Any<SqlCommand>(), expectedMaxVersionQueryText);
-            mockSqlCommandShim.Received(6).SetTransaction(Arg.Any<SqlCommand>(), null);
+            mockSqlCommandShim.Received(5).SetTransaction(Arg.Any<SqlCommand>(), null);
+            mockSqlCommandShim.Received(1).SetCommandText(Arg.Any<SqlCommand>(), expectedSoftDeleteLatestGridStatementText);
             mockSqlCommandShim.Received(1).SetCommandText(Arg.Any<SqlCommand>(), expectedGridInsertStatementText);
             mockSqlCommandShim.Received(1).AddParameter(Arg.Any<SqlCommand>(), "@Version", SqlDbType.Int, 2);
             mockSqlCommandShim.Received(1).AddParameter(Arg.Any<SqlCommand>(), "@CreateDateTime", SqlDbType.NVarChar, transactionTimeStamp.ToString(transactSql126DateStyle));
             mockSqlTransactionShim.Received(1).Commit(null);
             mockSqlConnectionShim.Received(2).Close(Arg.Any<SqlConnection>());
             mockMetricLogger.Received(1).Begin(Arg.Any<GridPersistTime>());
-            mockMetricLogger.Received(1).End(testBeginId, Arg.Any<GridPersistTime>());
+            mockMetricLogger.Received(1).Begin(Arg.Any<LatestGridSoftDeleteTime>());
+            mockMetricLogger.Received(1).End(testBeginId2, Arg.Any<LatestGridSoftDeleteTime>());
+            mockMetricLogger.Received(1).Increment(Arg.Any<LatestGridSoftDeleted>());
+            mockMetricLogger.Received(1).End(testBeginId1, Arg.Any<GridPersistTime>());
             mockMetricLogger.Received(1).Increment(Arg.Any<GridPersisted>());
-            mockMetricLogger.Received(1).Add(Arg.Any<ComparedGridItemsAdded>(), 1);
-            mockMetricLogger.Received(1).Add(Arg.Any<ComparedGridItemsUpdated>(), 1);
-            mockMetricLogger.Received(1).Add(Arg.Any<ComparedGridItemsDeleted>(), 1);
+            mockMetricLogger.Received(1).Add(Arg.Any<ComparedGridItemsAdded>(), 2);
+            mockMetricLogger.Received(1).Add(Arg.Any<ComparedGridItemsUpdated>(), 0);
+            mockMetricLogger.Received(1).Add(Arg.Any<ComparedGridItemsDeleted>(), 0);
             Assert.That(resultVersion == 2);
-            Assert.That(resultStatistics.ItemsAddedCount == 1);
-            Assert.That(resultStatistics.ItemsUpdatedCount == 1);
-            Assert.That(resultStatistics.ItemsDeletedCount == 1);
+            Assert.That(resultStatistics.ItemsAddedCount == 2);
+            Assert.That(resultStatistics.ItemsUpdatedCount == 0);
+            Assert.That(resultStatistics.ItemsDeletedCount == 0);
         }
 
         [Test]
